@@ -7,7 +7,7 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 ## Features
 
 - Home screen of large pinned-folder buttons with aliases, reordering, and JSON backup/restore
-- File explorer for internal storage and SD cards; multi-select Copy/Move with conflict prompts and verification
+- File explorer for internal storage, SD cards and USB OTG drives/readers; multi-select Copy/Move with conflict prompts and verification
 - SD Card shortcut on the home screen and top bar, and one-tap **Copy to SD** from a visible Selection mode
 - Material 3 high-contrast light and dark themes (optional wallpaper colors on Android 12+)
 - Recent Reports, PDF/image viewer and printing
@@ -27,6 +27,10 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Without adb, copy the APK to the device and open it from a file manager, allowing installs from that source. On first launch, grant **All files access**.
+
+## Scope
+
+Local storage, removable SD cards, mounted USB OTG drives/readers and Local Wi-Fi Drop only. No Google Drive, OAuth or cloud accounts, and no browsing of another phone's storage over USB.
 
 ## Known limits
 
