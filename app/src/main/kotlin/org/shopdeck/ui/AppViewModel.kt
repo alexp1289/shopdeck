@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -37,6 +38,7 @@ sealed interface Screen {
     data class Viewer(val file: File) : Screen
     data object Vault : Screen
     data object WifiDrop : Screen
+    data object Receive : Screen
     data object Settings : Screen
 }
 
@@ -48,6 +50,7 @@ enum class Feature(val label: String) {
     VAULT("APK Vault"),
     BENCH_BAR("Quick Bench Bar"),
     WIFI_DROP("Wi-Fi Drop"),
+    RECEIVE("Scan to Receive"),
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -87,6 +90,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var dropUrl by mutableStateOf<String?>(null)
         private set
     private var server: DropServer? = null
+
+    val receiver = Receiver(app, viewModelScope, onSaved = { refreshKey++ })
 
     val volumeRoots: Map<String, File> get() = volumes.associate { it.id to it.root }
 

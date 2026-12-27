@@ -14,6 +14,7 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 - APK Vault (install APK files, back up installed user apps)
 - Quick Bench Bar (Wi-Fi, Bluetooth, App info, keep screen awake)
 - Wi-Fi Drop: temporary local download page with QR code
+- Scan to Receive: scan that QR code (or type IP, port and code) and save PDFs into a pinned folder; works offline on the local network
 
 Optional features can be switched off in Settings.
 
@@ -41,6 +42,7 @@ Local storage, removable SD cards, mounted USB OTG drives/readers and Local Wi-F
 - Verification reads the copy back through the operating system, which may answer from its cache. It catches truncated and failed writes, not every SD card fault. Re-insert the card and check important files before deleting anything.
 - Split APKs are backed up as a folder of files and need `adb install-multiple` or a split-capable installer to restore. Backups do not include app data.
 - Wi-Fi Drop is unencrypted HTTP. Use it only on networks you trust.
+- Scan to Receive saves PDFs only, from `http://` links with a private IPv4 address. Android's cleartext setting cannot be limited to address ranges, so the app enforces this itself.
 
 ## License
 

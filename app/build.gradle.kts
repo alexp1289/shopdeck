@@ -46,7 +46,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.print:print:1.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("com.google.zxing:core:3.5.3") // QR encoding only; no Play Services
+    implementation("com.google.zxing:core:3.5.3") // QR encode/decode, fully offline
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0") // camera scanner; no Play Services
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val transfer by TransferManager.state.collectAsState()
-                val awake = model.keepAwake || transfer?.let { it.report == null } == true
+                val awake = model.keepAwake || model.receiver.busy != null || transfer?.let { it.report == null } == true
                 LaunchedEffect(awake) {
                     if (awake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
                                 is Screen.Viewer -> ViewerScreen(model, screen.file)
                                 Screen.Vault -> VaultScreen(model)
                                 Screen.WifiDrop -> WifiDropScreen(model)
+                                Screen.Receive -> ReceiveScreen(model)
                                 Screen.Settings -> SettingsScreen(model)
                             }
                         }
