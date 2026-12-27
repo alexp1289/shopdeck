@@ -54,10 +54,10 @@ private fun WelcomeStep(onNext: () -> Unit) {
         Heading("Welcome to ShopDeck")
         Text("Your diagnostic files, one tap away.", textAlign = TextAlign.Center)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("•  Jump straight to your pinned diagnostic folders")
-            Text("•  Browse screenshots, videos and PDF reports")
-            Text("•  View them right here in the app")
-            Text("•  Move files to an SD card or USB drive, or send them to a phone over Wi-Fi with a QR code")
+            Text("•  Jump straight to your pinned diagnostic folders.")
+            Text("•  Browse screenshots, videos and PDF reports.")
+            Text("•  View them right here in the app.")
+            Text("•  Move files to an SD card or USB drive, or send them to a phone over Wi-Fi with a QR code.")
         }
         BigButton("Next", Modifier.fillMaxWidth(), onClick = onNext)
     }
@@ -76,7 +76,7 @@ private fun AccessStep(model: AppViewModel) {
     val android11 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
     OnboardingPage {
-        Heading(if (android11) "Allow All files access" else "Allow storage access")
+        Heading(if (android11) "Allow All Files Access" else "Allow Storage Access")
         Text(
             "Android needs your permission so ShopDeck can open and copy your diagnostic reports, " +
                 "screenshots and videos across your folders and SD card.",
@@ -87,10 +87,10 @@ private fun AccessStep(model: AppViewModel) {
             else "Tap the button, then choose Allow.",
             textAlign = TextAlign.Center,
         )
-        BigButton(if (android11) "Open settings" else "Allow access", Modifier.fillMaxWidth()) {
+        BigButton(if (android11) "Open Settings" else "Allow Access", Modifier.fillMaxWidth()) {
             if (android11) {
                 if (!StorageAccess.openSettings(context)) {
-                    context.toast("This device has no All files access screen")
+                    context.toast("This device has no All files access screen.")
                 }
             } else {
                 legacy.launch(

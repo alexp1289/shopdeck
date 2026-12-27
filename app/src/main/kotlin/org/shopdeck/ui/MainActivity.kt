@@ -4,6 +4,9 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.ui.Alignment
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -79,24 +82,27 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Surface(Modifier.fillMaxSize()) {
-                    Column(if (model.fullBleed) Modifier else Modifier.safeDrawingPadding()) {
-                        if (!model.hasAccess) {
-                            PermissionScreen(model)
-                        } else {
-                            BackHandler(enabled = model.canGoBack) { model.back() }
-                            when (val screen = model.screen) {
-                                Screen.Home -> HomeScreen(model)
-                                Screen.Storage -> StorageScreen(model)
-                                is Screen.Folder -> key(screen.dir) { FolderScreen(model, screen.dir) }
-                                Screen.Recent -> RecentScreen(model)
-                                Screen.Media -> MediaScreen(model)
-                                is Screen.Viewer -> key(screen.file) { ViewerScreen(model, screen.file) }
-                                Screen.Vault -> VaultScreen(model)
-                                Screen.WifiDrop -> WifiDropScreen(model)
-                                Screen.Receive -> ReceiveScreen(model)
-                                Screen.Settings -> SettingsScreen(model)
+                    Box {
+                        Column(if (model.fullBleed) Modifier else Modifier.safeDrawingPadding()) {
+                            if (!model.hasAccess) {
+                                PermissionScreen(model)
+                            } else {
+                                BackHandler(enabled = model.canGoBack) { model.back() }
+                                when (val screen = model.screen) {
+                                    Screen.Home -> HomeScreen(model)
+                                    Screen.Storage -> StorageScreen(model)
+                                    is Screen.Folder -> key(screen.dir) { FolderScreen(model, screen.dir) }
+                                    Screen.Recent -> RecentScreen(model)
+                                    Screen.Media -> MediaScreen(model)
+                                    is Screen.Viewer -> key(screen.file) { ViewerScreen(model, screen.file) }
+                                    Screen.Vault -> VaultScreen(model)
+                                    Screen.WifiDrop -> WifiDropScreen(model)
+                                    Screen.Receive -> ReceiveScreen(model)
+                                    Screen.Settings -> SettingsScreen(model)
+                                }
                             }
                         }
+                        SnackbarHost(model.snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
                     }
                 }
                 transfer?.let { TransferDialog(it) }

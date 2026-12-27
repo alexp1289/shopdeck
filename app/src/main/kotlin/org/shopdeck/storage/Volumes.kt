@@ -44,7 +44,7 @@ object Volumes {
         val id = if (info.isPrimary) PRIMARY_VOLUME else info.uuid ?: return null
         return Volume(
             id = id,
-            label = if (info.isPrimary) "Internal storage" else info.getDescription(context),
+            label = if (info.isPrimary) "Internal Storage" else info.getDescription(context),
             root = root,
             removable = info.isRemovable,
             writable = writable,

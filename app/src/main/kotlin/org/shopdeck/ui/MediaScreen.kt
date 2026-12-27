@@ -90,7 +90,7 @@ fun MediaScreen(model: AppViewModel) {
     BackHandler(enabled = selecting) { stopSelecting() }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar("Media", model, onBack = { if (selecting) stopSelecting() else model.back() })
+        TopBar("Media Browser", model, onBack = { if (selecting) stopSelecting() else model.back() })
         ButtonBar {
             MediaFilter.entries.forEach {
                 ToggleChip(it.label, filter == it) { _ -> model.mediaFilter = it }

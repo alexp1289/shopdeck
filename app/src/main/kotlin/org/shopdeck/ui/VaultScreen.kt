@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.plural
 import android.os.Environment
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ fun VaultScreen(model: AppViewModel) {
         ?: model.volumes.firstOrNull { !it.removable }
 
     fun backup(list: List<InstalledApp>) {
-        val volume = target ?: return context.toast("No writable storage")
+        val volume = target ?: return context.toast("No writable storage is available.")
         val folder = File(volume.root, "ShopDeck/APK Backups")
         scope.launch {
             var failed = 0
@@ -79,7 +80,7 @@ fun VaultScreen(model: AppViewModel) {
                 if (result.isFailure) failed++
             }
             busy = null
-            context.toast("Saved ${list.size - failed} to ${volume.label}; $failed failed")
+            context.toast("Saved ${plural(list.size - failed, "app")} to ${volume.label}. Failed: $failed.")
             model.refresh()
         }
     }
@@ -87,10 +88,10 @@ fun VaultScreen(model: AppViewModel) {
     Column {
         TopBar("APK Vault", model)
         ButtonBar {
-            BigButton("APK files", outlined = showInstalled) { showInstalled = false }
-            BigButton("Installed apps", outlined = !showInstalled) { showInstalled = true }
+            BigButton("APK Files", outlined = showInstalled) { showInstalled = false }
+            BigButton("Installed Apps", outlined = !showInstalled) { showInstalled = true }
             if (showInstalled) {
-                BigButton("Back up all", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
+                BigButton("Back Up All", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
             }
         }
         busy?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary) }
@@ -105,8 +106,8 @@ fun VaultScreen(model: AppViewModel) {
                         val split = if (app.apks.size > 1) "  •  split APK" else ""
                         Text("${app.packageName}  •  code ${app.versionCode}$split", style = MaterialTheme.typography.bodyMedium)
                         ButtonBar {
-                            BigButton("Back up", enabled = busy == null) { backup(listOf(app)) }
-                            BigButton("App info", outlined = true) { context.openAppInfo(app.packageName) }
+                            BigButton("Back Up", enabled = busy == null) { backup(listOf(app)) }
+                            BigButton("App Info", outlined = true) { context.openAppInfo(app.packageName) }
                         }
                     }
                     HorizontalDivider()
@@ -116,7 +117,7 @@ fun VaultScreen(model: AppViewModel) {
             val list = files
             when {
                 list == null -> Text("Scanning…", Modifier.padding(24.dp))
-                list.isEmpty() -> Text("No APKs in pinned folders, Download or ShopDeck.", Modifier.padding(24.dp))
+                list.isEmpty() -> Text("No APK files found in your pinned folders, Download, or ShopDeck.", Modifier.padding(24.dp))
                 else -> LazyColumn {
                     items(list, key = { it.file.path }) { apk ->
                         Row(

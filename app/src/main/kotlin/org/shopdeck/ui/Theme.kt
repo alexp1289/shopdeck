@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-enum class ThemeMode(val label: String) { SYSTEM("Follow device"), LIGHT("Light"), DARK("Dark") }
+enum class ThemeMode(val label: String) { SYSTEM("Follow Device"), LIGHT("Light"), DARK("Dark") }
 
 /** Teal on cool slate-tinted white, for daylight and glare. */
 private val LightTealScheme = lightColorScheme(

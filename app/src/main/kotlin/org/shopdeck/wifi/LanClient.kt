@@ -46,12 +46,12 @@ class LanClient(
                 }
                 String(bytes, 0, n, Charsets.UTF_8)
             }
-            links(link, page).ifEmpty { throw IOException("No PDF files are offered at this address") }
+            links(link, page).ifEmpty { throw IOException("No PDF files are offered at this address.") }
         } else {
             val name = headerName(connection) ?: decode(link.path.substringAfterLast('/'))
             val isPdf = connection.contentType.orEmpty().startsWith("application/pdf", ignoreCase = true) ||
                 name.endsWith(".pdf", ignoreCase = true)
-            if (!isPdf) throw IOException("This link is not a PDF")
+            if (!isPdf) throw IOException("This link is not a PDF.")
             listOf(RemoteFile(safeName(name), link.url))
         }
     }
@@ -78,7 +78,7 @@ class LanClient(
                     request(file.url, resume?.let { mapOf("Range" to "bytes=$had-", "If-Range" to it) }) {
                         val appending = it.responseCode == 206
                         if (appending && it.getHeaderField("Content-Range")?.startsWith("bytes $had-") != true) {
-                            throw Refused("The other device sent the wrong part of the file")
+                            throw Refused("The other device sent the wrong part of the file.")
                         }
                         tag = it.getHeaderField("ETag")
                         receive(it, temp, if (appending) had else 0, onProgress, isCancelled)
@@ -89,7 +89,7 @@ class LanClient(
                 } catch (e: IOException) {
                     // Progress since the last attempt earns a fresh set of retries.
                     if (temp.length() > had) attempt = 0
-                    if (++attempt > RETRIES) throw IOException("Connection lost", e)
+                    if (++attempt > RETRIES) throw IOException("Connection lost.", e)
                     onRetry(attempt, RETRIES)
                     pause(retryDelayMillis * attempt, isCancelled)
                 }
@@ -97,7 +97,7 @@ class LanClient(
             val head = ByteArray(1024)
             val n = temp.inputStream().use { it.read(head) }
             if (!String(head, 0, maxOf(n, 0), Charsets.ISO_8859_1).contains("%PDF-")) {
-                throw Refused("The file is not a PDF")
+                throw Refused("The file is not a PDF.")
             }
             return moveToFreeName(temp, File(folder, safeName(file.name)))
         } finally {
@@ -114,31 +114,31 @@ class LanClient(
     ) {
         val length = connection.contentLengthLong
         val total = if (length < 0) -1 else offset + length
-        if (total > MAX_FILE) throw Refused("The file is too large")
-        if (length > temp.parentFile!!.usableSpace) throw Refused("Not enough free space")
+        if (total > MAX_FILE) throw Refused("The file is too large.")
+        if (length > temp.parentFile!!.usableSpace) throw Refused("Not enough free space.")
         var done = offset
         connection.inputStream.use { input ->
             FileOutputStream(temp, offset > 0).use { output ->
                 val buffer = ByteArray(64 * 1024)
                 while (true) {
-                    if (isCancelled()) throw Refused("Download cancelled")
+                    if (isCancelled()) throw Refused("Download cancelled.")
                     val n = input.read(buffer)
                     if (n < 0) break
                     output.write(buffer, 0, n)
                     done += n
-                    if (done > MAX_FILE) throw Refused("The file is too large")
+                    if (done > MAX_FILE) throw Refused("The file is too large.")
                     onProgress(done, total)
                 }
                 output.fd.sync()
             }
         }
-        if (total >= 0 && done != total) throw IOException("Download was cut off")
+        if (total >= 0 && done != total) throw IOException("Download was cut off.")
     }
 
     private fun pause(millis: Long, isCancelled: () -> Boolean) {
         val until = System.currentTimeMillis() + millis
         while (System.currentTimeMillis() < until) {
-            if (isCancelled()) throw Refused("Download cancelled")
+            if (isCancelled()) throw Refused("Download cancelled.")
             Thread.sleep(minOf(200L, maxOf(1L, until - System.currentTimeMillis())))
         }
     }
@@ -157,9 +157,9 @@ class LanClient(
             headers?.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             when (val status = connection.responseCode) {
                 200, 206 -> return block(connection)
-                404 -> throw Refused("Not found. Check the code, and that sharing is still on")
-                in 300..399 -> throw Refused("The link redirects elsewhere, which is not allowed")
-                else -> throw Refused("The other device answered with error $status")
+                404 -> throw Refused("Not found. Check the code, and that sharing is still on.")
+                in 300..399 -> throw Refused("The link redirects elsewhere, which is not allowed.")
+                else -> throw Refused("The other device answered with error $status.")
             }
         } finally {
             connection.disconnect()

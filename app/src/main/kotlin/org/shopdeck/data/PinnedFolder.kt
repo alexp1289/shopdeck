@@ -24,7 +24,7 @@ data class PinnedFolder(
     val displayName: String
         get() = alias?.takeIf { it.isNotBlank() }
             ?: relativePath.substringAfterLast('/').ifEmpty {
-                if (volumeId == PRIMARY_VOLUME) "Internal storage" else "SD card $volumeId"
+                if (volumeId == PRIMARY_VOLUME) "Internal Storage" else "SD Card $volumeId"
             }
 
     /** Null when the volume is not mounted. */
