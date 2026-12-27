@@ -4,6 +4,12 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.material3.SnackbarHostState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.shopdeck.storage.SortOrder
+import org.shopdeck.storage.deleteTree
 import org.shopdeck.plural
 import org.shopdeck.asSentence
 import android.app.Application
@@ -46,7 +52,7 @@ sealed interface Screen {
     data object Settings : Screen
 }
 
-/** Files waiting for the user to choose a destination. */
+/** The clipboard: files to be copied or moved into whichever folder they are pasted in. */
 data class PendingTransfer(val sources: List<File>, val mode: TransferMode)
 
 enum class Feature(val label: String) {
@@ -74,6 +80,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     var pending by mutableStateOf<PendingTransfer?>(null)
+
+    /** Short results shown at the bottom of whichever screen is open. */
+    val snackbar = SnackbarHostState()
+
+    var sortOrder by mutableStateOf(
+        SortOrder.entries.firstOrNull { it.name == prefs.getString("sortOrder", null) } ?: SortOrder.NAME_ASC,
+    )
+        private set
+    var deleting by mutableStateOf(false)
+        private set
 
     // Kept here so the Media Browser is unchanged after viewing a file.
     var media by mutableStateOf<List<MediaItem>?>(null)
@@ -174,6 +190,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun paste(destination: File) {
         val job = pending ?: return
         if (startTransfer(job.sources, destination, job.mode)) pending = null
+    }
+
+    fun updateSortOrder(order: SortOrder) {
+        prefs.edit().putString("sortOrder", order.name).apply()
+        sortOrder = order
+    }
+
+    /** Permanently deletes [targets]. The caller must have confirmed with the user. */
+    fun delete(targets: List<File>) {
+        if (deleting) return
+        if (TransferManager.busy) {
+            showMessage("Wait for the transfer to finish, then delete.")
+            return
+        }
+        deleting = true
+        viewModelScope.launch {
+            val failed = withContext(Dispatchers.IO) { targets.count { !deleteTree(it) } }
+            // Whatever is gone can no longer be pasted.
+            pending = pending?.let { clip ->
+                clip.copy(sources = clip.sources.filter { it.exists() }).takeIf { it.sources.isNotEmpty() }
+            }
+            deleting = false
+            refreshKey++
+            val deleted = plural(targets.size - failed, "item")
+            showMessage(if (failed == 0) "Deleted $deleted." else "Deleted $deleted. Could not delete $failed.")
+        }
+    }
+
+    fun showMessage(message: String) {
+        viewModelScope.launch { snackbar.showSnackbar(message) }
     }
 
     // ---- Pin backup ----
