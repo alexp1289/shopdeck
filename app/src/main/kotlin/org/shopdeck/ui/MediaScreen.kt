@@ -60,7 +60,7 @@ enum class MediaFilter(val label: String, val kind: MediaKind?) {
 
 data class MediaItem(val file: File, val kind: MediaKind, val modified: Long)
 
-private const val MEDIA_LIMIT = 2000
+const val MEDIA_LIMIT = 2000
 
 @Composable
 fun MediaScreen(model: AppViewModel) {
@@ -71,8 +71,7 @@ fun MediaScreen(model: AppViewModel) {
 
     // The previous result stays on screen while rescanning.
     LaunchedEffect(pins, model.volumes, model.refreshKey) {
-        val roots = model.volumes.flatMap { volume -> MediaKind.COMMON_FOLDERS.map { File(volume.root, it) } } +
-            pins.mapNotNull { it.resolve(model.volumeRoots) }
+        val roots = mediaRoots(model.volumes, pins.mapNotNull { it.resolve(model.volumeRoots) })
         model.media = withContext(Dispatchers.IO) {
             FileScanner.find(roots, MediaKind.ALL_EXTENSIONS, limit = MEDIA_LIMIT, maxEntries = 50_000)
                 .mapNotNull { file -> MediaKind.of(file)?.let { MediaItem(file, it, file.lastModified()) } }

@@ -64,3 +64,22 @@ class FileManagementTest {
         assertTrue(blocked.exists())
     }
 }
+
+class FolderStatsTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    @Test fun countsDirectItemsAndSizesTheWholeTree() {
+        val dir = tmp.newFolder("d")
+        File(dir, "a.txt").writeText("12345")
+        File(dir, "sub").mkdir()
+        File(dir, "sub/b.txt").writeText("123")
+        val outside = tmp.newFolder("outside").also { File(it, "big").writeText("x".repeat(100)) }
+        Files.createSymbolicLink(File(dir, "link").toPath(), outside.toPath())
+
+        val all = org.shopdeck.storage.folderStats(dir)
+        assertEquals(3, all.items)
+        assertEquals(8L, all.bytes)
+        assertTrue(all.complete)
+        assertFalse(org.shopdeck.storage.folderStats(dir, maxEntries = 1).complete)
+    }
+}

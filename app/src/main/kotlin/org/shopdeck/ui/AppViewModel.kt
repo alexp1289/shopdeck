@@ -8,6 +8,7 @@ import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.shopdeck.storage.FolderStats
 import org.shopdeck.storage.SortOrder
 import org.shopdeck.storage.deleteTree
 import org.shopdeck.plural
@@ -96,6 +97,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var mediaFilter by mutableStateOf(MediaFilter.ALL)
     val mediaGrid = LazyGridState()
 
+    // Last figures shown on the File Browser, kept so they do not blank out on every visit.
+    var tallies by mutableStateOf<Map<Category, Tally>?>(null)
+    var pinStats by mutableStateOf(emptyMap<String, FolderStats>())
+
     var features by mutableStateOf(Feature.entries.filter { prefs.getBoolean(it.name, true) }.toSet())
         private set
     var verifyChecksum by mutableStateOf(prefs.getBoolean("verifyChecksum", true))
@@ -120,6 +125,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The mounted microSD card, or null. */
     val sdCard: Volume? get() = pickSdCard(volumes, { it.removable }, { it.label })
+
+    fun openMedia(filter: MediaFilter) {
+        mediaFilter = filter
+        open(Screen.Media)
+    }
 
     fun openSdCard() {
         val root = sdCard?.root ?: return

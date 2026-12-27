@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.ui.Alignment
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -42,6 +45,13 @@ class MainActivity : ComponentActivity() {
 
     private val mediaReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = model.refresh()
+    }
+
+    private val volumeCallback by lazy {
+        @SuppressLint("NewApi") // only used from Android 11
+        object : StorageManager.StorageVolumeCallback() {
+            override fun onStateChanged(volume: StorageVolume) = model.refresh()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -123,11 +133,23 @@ class MainActivity : ComponentActivity() {
         // Only the system sends these.
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(mediaReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(mediaReceiver, filter)
+        // Reports every state change, including drives for which no broadcast arrives.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getSystemService(StorageManager::class.java).registerStorageVolumeCallback(mainExecutor, volumeCallback)
+        }
+    }
+
+    /** Runs on launch and on every return, e.g. from Settings or after swapping a card. */
+    override fun onResume() {
+        super.onResume()
         model.refresh()
     }
 
     override fun onStop() {
         super.onStop()
         unregisterReceiver(mediaReceiver)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getSystemService(StorageManager::class.java).unregisterStorageVolumeCallback(volumeCallback)
+        }
     }
 }

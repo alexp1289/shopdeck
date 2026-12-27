@@ -66,27 +66,7 @@ import org.shopdeck.system.openWithOtherApp
 import org.shopdeck.system.toast
 
 @Composable
-fun StorageScreen(model: AppViewModel) {
-    Column {
-        TopBar("File Browser", model)
-        LazyColumn {
-            items(model.volumes, key = { it.id }) { volume ->
-                val free = remember(volume.root, model.refreshKey) { volume.root.usableSpace }
-                val note = if (volume.writable) "" else "  •  read-only on Android 10"
-                FileRow(
-                    name = volume.label,
-                    detail = "${formatSize(free)} free$note",
-                    isFolder = true,
-                ) { model.open(Screen.Folder(volume.root)) }
-            }
-        }
-        BigButton("Rescan SD Cards", Modifier.padding(12.dp), outlined = true) { model.refresh() }
-        model.pending?.let { ClipboardNote(model, it) }
-    }
-}
-
-@Composable
-private fun ClipboardNote(model: AppViewModel, clip: PendingTransfer) {
+fun ClipboardNote(model: AppViewModel, clip: PendingTransfer) {
     val verb = if (clip.mode == TransferMode.COPY) "copy" else "move"
     Text(
         "${plural(clip.sources.size, "item")} ready to $verb. Open the destination folder, then tap ${pasteVerb(clip.mode)}.",

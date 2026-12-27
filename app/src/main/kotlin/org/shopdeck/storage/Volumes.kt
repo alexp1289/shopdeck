@@ -27,24 +27,31 @@ object Volumes {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // With All files access this includes USB drives, which have no app-specific dir.
             storage.storageVolumes.mapNotNull { info ->
+                // Absent, ejecting and unformatted volumes are left out entirely.
+                if (!isMounted(info.state)) return@mapNotNull null
                 val root = info.directory ?: return@mapNotNull null
                 volume(context, info, root, writable = info.state == Environment.MEDIA_MOUNTED)
             }
         } else {
             // Android 10 has no StorageVolume.directory, and cannot write removable volumes by path.
             context.getExternalFilesDirs(null).filterNotNull().mapNotNull { appDir ->
-                val info = storage.getStorageVolume(appDir) ?: return@mapNotNull null
+                val info = storage.getStorageVolume(appDir)?.takeIf { isMounted(it.state) }
+                    ?: return@mapNotNull null
                 val root = File(appDir.path.substringBefore("/Android/data/"))
                 volume(context, info, root, writable = info.isPrimary)
             }
         }
     }
 
+    private fun isMounted(state: String) =
+        state == Environment.MEDIA_MOUNTED || state == Environment.MEDIA_MOUNTED_READ_ONLY
+
     private fun volume(context: Context, info: StorageVolume, root: File, writable: Boolean): Volume? {
         val id = if (info.isPrimary) PRIMARY_VOLUME else info.uuid ?: return null
         return Volume(
             id = id,
-            label = if (info.isPrimary) "Internal Storage" else info.getDescription(context),
+            label = if (info.isPrimary) "Internal Storage"
+            else info.getDescription(context).orEmpty().ifBlank { "USB Drive" },
             root = root,
             removable = info.isRemovable,
             writable = writable,
