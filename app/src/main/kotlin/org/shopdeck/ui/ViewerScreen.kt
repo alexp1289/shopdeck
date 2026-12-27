@@ -115,14 +115,31 @@ private fun PdfViewer(model: AppViewModel, file: File) {
     val scope = rememberCoroutineScope()
     val page by remember { derivedStateOf { list.firstVisibleItemIndex } }
 
-    Column(Modifier.fillMaxSize()) {
-        TopBar(file.name, model)
+    val pageBar: (@Composable () -> Unit)? = if (document == null) null else {
+        {
+            ButtonBar {
+                BigButton("◀ Page", enabled = page > 0, outlined = true) {
+                    scope.launch { list.animateScrollToItem(page - 1) }
+                }
+                Text("${page + 1} / ${document.pageCount}", Modifier.padding(horizontal = 8.dp, vertical = 20.dp))
+                BigButton("Page ▶", enabled = page < document.pageCount - 1, outlined = true) {
+                    scope.launch { list.animateScrollToItem(page + 1) }
+                }
+                BigButton("Zoom −", enabled = zoom > 1f, outlined = true) { zoom = (zoom - 0.5f).coerceAtLeast(1f) }
+                BigButton("Zoom +", enabled = zoom < MAX_ZOOM, outlined = true) {
+                    zoom = (zoom + 0.5f).coerceAtMost(MAX_ZOOM)
+                }
+            }
+        }
+    }
+
+    ShopDeckScreenFrame(file.name, model, bottomBar = pageBar) {
         ViewerActions(model, file) { PrintButtons(file) }
         if (document == null) {
             val reason = if (opened.exceptionOrNull() is SecurityException) "This PDF is password protected."
             else "This PDF could not be opened."
             Text(reason, Modifier.padding(24.dp))
-            return@Column
+            return@ShopDeckScreenFrame
         }
 
         BoxWithConstraints(
@@ -172,20 +189,6 @@ private fun PdfViewer(model: AppViewModel, file: File) {
                 }
             }
         }
-
-        ButtonBar {
-            BigButton("◀ Page", enabled = page > 0, outlined = true) {
-                scope.launch { list.animateScrollToItem(page - 1) }
-            }
-            Text("${page + 1} / ${document.pageCount}", Modifier.padding(horizontal = 8.dp, vertical = 20.dp))
-            BigButton("Page ▶", enabled = page < document.pageCount - 1, outlined = true) {
-                scope.launch { list.animateScrollToItem(page + 1) }
-            }
-            BigButton("Zoom −", enabled = zoom > 1f, outlined = true) { zoom = (zoom - 0.5f).coerceAtLeast(1f) }
-            BigButton("Zoom +", enabled = zoom < MAX_ZOOM, outlined = true) {
-                zoom = (zoom + 0.5f).coerceAtMost(MAX_ZOOM)
-            }
-        }
     }
 }
 
@@ -203,10 +206,7 @@ private fun ImageViewer(model: AppViewModel, file: File) {
     }
     val images = siblings
     if (images == null) {
-        Column {
-            TopBar(file.name, model)
-            Text("Loading…", Modifier.padding(24.dp))
-        }
+        ShopDeckScreenFrame(file.name, model) { Text("Loading…", Modifier.padding(24.dp)) }
         return
     }
 
@@ -214,17 +214,7 @@ private fun ImageViewer(model: AppViewModel, file: File) {
     val current = images[pager.currentPage.coerceIn(0, images.lastIndex)]
     val zoom = remember(current) { ZoomState() }
 
-    Column(Modifier.fillMaxSize()) {
-        TopBar("${current.name}  (${pager.currentPage + 1}/${images.size})", model)
-        ViewerActions(model, current) { PrintButtons(current) }
-        HorizontalPager(
-            pager,
-            Modifier.weight(1f).clipToBounds(),
-            userScrollEnabled = zoom.scale == 1f,
-            key = { images[it].path },
-        ) { index ->
-            ZoomableImage(images[index], if (images[index] == current) zoom else remember { ZoomState() })
-        }
+    val zoomBar: @Composable () -> Unit = {
         ButtonBar {
             BigButton("Zoom −", enabled = zoom.scale > 1f, outlined = true) {
                 zoom.change(1f / 1.5f)
@@ -233,6 +223,22 @@ private fun ImageViewer(model: AppViewModel, file: File) {
             BigButton("Zoom +", enabled = zoom.scale < MAX_ZOOM, outlined = true) {
                 zoom.change(1.5f)
             }
+        }
+    }
+
+    ShopDeckScreenFrame(
+        "${current.name}  (${pager.currentPage + 1}/${images.size})",
+        model,
+        bottomBar = zoomBar,
+    ) {
+        ViewerActions(model, current) { PrintButtons(current) }
+        HorizontalPager(
+            pager,
+            Modifier.weight(1f).clipToBounds(),
+            userScrollEnabled = zoom.scale == 1f,
+            key = { images[it].path },
+        ) { index ->
+            ZoomableImage(images[index], if (images[index] == current) zoom else remember { ZoomState() })
         }
     }
 }

@@ -69,7 +69,7 @@ private fun ToolbarAction(label: String, icon: ImageVector, onClick: () -> Unit)
 /** A pinned folder while editing: reorder, rename or remove it. */
 @Composable
 fun PinEditor(model: AppViewModel, pin: PinnedFolder, onRename: () -> Unit) {
-    Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(pin.displayName, style = MaterialTheme.typography.titleMedium)
         ButtonBar {
             BigButton("◀") { model.pins.move(pin.id, -1) }

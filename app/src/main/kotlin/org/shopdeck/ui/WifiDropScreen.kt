@@ -38,40 +38,57 @@ private fun qrCode(text: String, size: Int = 512): Bitmap {
 
 @Composable
 fun WifiDropScreen(model: AppViewModel) {
-    Column {
-        TopBar("Wi-Fi Drop", model)
+    val files by DropHost.files.collectAsState()
+    val url by DropHost.url.collectAsState()
+
+    ShopDeckScreenFrame("Wi-Fi Drop", model) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(ScreenPadding),
         ) {
-            val files by DropHost.files.collectAsState()
-            val sharing by DropHost.url.collectAsState()
-            val url = sharing
-            if (files.isEmpty()) {
-                Text("Select files in a folder or in Recent Reports, then tap \"Wi-Fi Drop\".")
-                if (Feature.RECEIVE in model.features) {
-                    BigButton("Scan to Receive", outlined = true) { model.open(Screen.Receive) }
+            ShopDeckSectionCard {
+                SharingPanel(model, files.size, url)
+            }
+            if (files.isNotEmpty()) {
+                ShopDeckSectionCard {
+                    SectionTitle("Files to Share")
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        files.forEach { Text(it.name, style = MaterialTheme.typography.bodyMedium) }
+                    }
                 }
-                return@Column
             }
-            if (url == null) {
-                Text("Sharing Is Off", style = MaterialTheme.typography.titleLarge)
-                BigButton("Start Sharing ${plural(files.size, "File")}") { model.startDrop() }
-            } else {
-                val code = remember(url) { qrCode(url).asImageBitmap() }
-                Image(code, "QR code for the download page", Modifier.size(280.dp))
-                Text(url, style = MaterialTheme.typography.titleLarge)
-                val parsed = remember(url) { URI(url) }
-                Text("To type it in: IP ${parsed.host}   Port ${parsed.port}   Code ${parsed.path.trim('/')}")
-                BigButton("Stop") { model.stopDrop() }
-                Text(
-                    "Anyone on this network who has the link can download these files, unencrypted. " +
-                        "Keeps sharing with the screen off. Stops after 10 idle minutes, 2 minutes after " +
-                        "every file has been downloaded, or when you close the app.",
-                )
+        }
+    }
+}
+
+@Composable
+private fun SharingPanel(model: AppViewModel, fileCount: Int, address: String?) {
+    Column(
+        Modifier.fillMaxWidth().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (fileCount == 0) {
+            Text("Select files in a folder or in Recent Reports, then tap \"Wi-Fi Drop\".")
+            if (Feature.RECEIVE in model.features) {
+                BigButton("Scan to Receive", outlined = true) { model.open(Screen.Receive) }
             }
-            files.forEach { Text(it.name, style = MaterialTheme.typography.bodyMedium) }
+        } else if (address == null) {
+            Text("Sharing Is Off", style = MaterialTheme.typography.titleLarge)
+            BigButton("Start Sharing ${plural(fileCount, "File")}") { model.startDrop() }
+        } else {
+            val code = remember(address) { qrCode(address).asImageBitmap() }
+            Image(code, "QR code for the download page", Modifier.size(280.dp))
+            Text(address, style = MaterialTheme.typography.titleLarge)
+            val parsed = remember(address) { URI(address) }
+            Text("To type it in: IP ${parsed.host}   Port ${parsed.port}   Code ${parsed.path.trim('/')}")
+            BigButton("Stop") { model.stopDrop() }
+            Text(
+                "Anyone on this network who has the link can download these files, unencrypted. " +
+                    "Keeps sharing with the screen off. Stops after 10 idle minutes, 2 minutes after " +
+                    "every file has been downloaded, or when you close the app.",
+            )
         }
     }
 }

@@ -71,47 +71,7 @@ fun VideoViewer(model: AppViewModel, file: File) {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        if (!fullscreen) {
-            TopBar(file.name, model)
-            ViewerActions(model, file)
-        }
-        Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
-            if (failed) {
-                Text(
-                    "This device cannot play this video. Try \"Open With…\".",
-                    Modifier.padding(24.dp),
-                    color = Color.White,
-                )
-            } else {
-                AndroidView(
-                    factory = { context ->
-                        VideoView(context).apply {
-                            // Also runs again after returning from the background.
-                            setOnPreparedListener {
-                                duration = getDuration().coerceAtLeast(0)
-                                seekTo(position)
-                                if (playing) start()
-                            }
-                            setOnCompletionListener {
-                                playing = false
-                                position = duration
-                            }
-                            setOnErrorListener { _, _, _ ->
-                                failed = true
-                                true
-                            }
-                            setVideoURI(Uri.fromFile(file))
-                            view = this
-                        }
-                    },
-                    onRelease = {
-                        it.stopPlayback()
-                        view = null
-                    },
-                )
-            }
-        }
+    val controls: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Slider(
                 value = scrub ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
@@ -151,6 +111,46 @@ fun VideoViewer(model: AppViewModel, file: File) {
                 BigButton(if (fullscreen) "Exit Full Screen" else "Full Screen", outlined = true) {
                     fullscreen = !fullscreen
                 }
+            }
+        }
+    }
+
+    ShopDeckScreenFrame(file.name, model, showTopBar = !fullscreen, bottomBar = controls) {
+        if (!fullscreen) ViewerActions(model, file)
+        Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
+            if (failed) {
+                Text(
+                    "This device cannot play this video. Try \"Open With…\".",
+                    Modifier.padding(24.dp),
+                    color = Color.White,
+                )
+            } else {
+                AndroidView(
+                    factory = { context ->
+                        VideoView(context).apply {
+                            // Also runs again after returning from the background.
+                            setOnPreparedListener {
+                                duration = getDuration().coerceAtLeast(0)
+                                seekTo(position)
+                                if (playing) start()
+                            }
+                            setOnCompletionListener {
+                                playing = false
+                                position = duration
+                            }
+                            setOnErrorListener { _, _, _ ->
+                                failed = true
+                                true
+                            }
+                            setVideoURI(Uri.fromFile(file))
+                            view = this
+                        }
+                    },
+                    onRelease = {
+                        it.stopPlayback()
+                        view = null
+                    },
+                )
             }
         }
     }
