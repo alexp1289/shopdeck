@@ -138,7 +138,7 @@ fun MediaScreen(model: AppViewModel) {
                 onTransfer = { mode ->
                     model.pending = PendingTransfer(selected.toList(), mode)
                     stopSelecting()
-                    model.open(Screen.Storage)
+                    model.home() // choose the destination from there
                 },
                 onShare = { model.chooseShare(selected.toList()) },
             )

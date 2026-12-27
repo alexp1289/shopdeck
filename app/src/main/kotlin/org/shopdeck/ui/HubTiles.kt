@@ -35,7 +35,7 @@ private fun glyph(path: String): ImageVector =
         .addPath(addPathNodes(path), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black))
         .build()
 
-/** The icons of the File Browser hub. */
+/** The icons of the home screen. */
 object Glyphs {
     val Phone = glyph("M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM7 5v13h10V5z")
     val SdCard = glyph(
@@ -50,6 +50,10 @@ object Glyphs {
             "M4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z",
     )
     val Recent = glyph("M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM11 7h2v5h4v2h-6z")
+    val WifiDrop = glyph("M12 4l8 8h-5v8H9v-8H4z")
+    val Scan = glyph(
+        "M3 3h7v7H3zM5 5v3h3V5zM14 3h7v7h-7zM16 5v3h3V5zM3 14h7v7H3zM5 16v3h3v-3zM14 14h3v3h-3zM18 18h3v3h-3z",
+    )
     val Bookmark = glyph("M6 3h12v18l-6-3-6 3zM8 5v13l4-2 4 2V5z")
 }
 
@@ -63,15 +67,22 @@ data class HubItem(
 )
 
 @Composable
-fun HubHeader(title: String) {
-    Text(
-        title,
+fun HubHeader(title: String, action: @Composable () -> Unit = {}) {
+    Row(
         Modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-    )
+            .heightIn(min = 48.dp)
+            .padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        action()
+    }
 }
 
 /** One row of the two-column grid. */

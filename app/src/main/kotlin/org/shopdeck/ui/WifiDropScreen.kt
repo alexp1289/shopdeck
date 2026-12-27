@@ -49,7 +49,7 @@ fun WifiDropScreen(model: AppViewModel) {
             val sharing by DropHost.url.collectAsState()
             val url = sharing
             if (files.isEmpty()) {
-                Text("Select files in File Browser or Recent Reports, then tap \"Wi-Fi Drop\".")
+                Text("Select files in a folder or in Recent Reports, then tap \"Wi-Fi Drop\".")
                 if (Feature.RECEIVE in model.features) {
                     BigButton("Scan to Receive", outlined = true) { model.open(Screen.Receive) }
                 }

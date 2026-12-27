@@ -47,7 +47,7 @@ fun SettingsScreen(model: AppViewModel) {
                 model.updateVerifyChecksum(it)
             }
             Text("Pinned Folder Backup", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-            Text("Backups are saved in ${model.backupDir.path}. Tap a backup file in File Browser to restore it.")
+            Text("Backups are saved in ${model.backupDir.path}. Tap Restore, then choose a backup file.")
             ButtonBar {
                 BigButton("Back Up Pins") { model.backupPins() }
                 BigButton("Restore…", outlined = true) {
