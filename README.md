@@ -6,15 +6,14 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 
 ## Features
 
-- Home screen of large pinned-folder buttons with aliases, reordering, and JSON backup/restore
+- Home screen with storage, file categories and pinned folders (aliases, reordering, JSON backup/restore) and a bottom toolbar
 - File explorer for internal storage, SD cards and USB OTG drives/readers; multi-select Copy/Move with conflict prompts and verification
-- SD Card shortcut on the home screen and top bar, and one-tap **Copy to SD** from a visible Selection mode
+- SD Card tile on the home screen and shortcut in the top bar, and one-tap **Copy to SD** from a visible Selection mode
 - Material 3 teal light and dark themes (optional wallpaper colors on Android 12+)
 - Recent Reports
 - Built-in viewers: PDF (pinch zoom, page buttons, print), images (zoom, pan, swipe through the folder) and video (MP4, MKV, 3GP, WebM)
 - Media Browser: photos, screenshots, recordings and PDFs as a filterable thumbnail grid, with Selection mode and Copy to SD Card
 - APK Vault (install APK files, back up installed user apps)
-- File Browser hub: storage with used and total space, file categories and pinned folders
 - File Browser: long-press to select, copy or move with a clipboard, delete with confirmation, search and sort
 - Wi-Fi Drop: temporary local download page with QR code; keeps sharing with the screen off, and downloads can resume
 - Scan to Receive: point the camera at that QR code (tap to refocus) and save PDFs into a pinned folder; typing the IP, port and code is under Advanced

@@ -42,7 +42,6 @@ import org.shopdeck.wifi.localWifiAddress
 
 sealed interface Screen {
     data object Home : Screen
-    data object Storage : Screen
     data class Folder(val dir: File) : Screen
     data object Recent : Screen
     data object Media : Screen
@@ -97,7 +96,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var mediaFilter by mutableStateOf(MediaFilter.ALL)
     val mediaGrid = LazyGridState()
 
-    // Last figures shown on the File Browser, kept so they do not blank out on every visit.
+    // Last figures shown on the home screen, kept so they do not blank out on every visit.
     var tallies by mutableStateOf<Map<Category, Tally>?>(null)
     var pinStats by mutableStateOf(emptyMap<String, FolderStats>())
 

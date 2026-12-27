@@ -5,6 +5,11 @@
 package org.shopdeck.ui
 
 import android.os.Environment
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -68,11 +73,14 @@ fun vaultRoots(volumes: List<Volume>, pinned: List<File>): List<File> = pinned +
     listOf(File(it.root, Environment.DIRECTORY_DOWNLOADS), File(it.root, "ShopDeck"))
 }
 
-/** The File Browser's first page: storage, categories and pinned folders. */
+/** The home screen: storage, categories, pinned folders and a bottom toolbar. */
 @Composable
-fun StorageScreen(model: AppViewModel) {
+fun HomeScreen(model: AppViewModel) {
     val context = LocalContext.current
     val pins by model.pins.pins.collectAsState()
+    var editing by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<PinnedFolder?>(null) }
+    BackHandler(enabled = editing) { editing = false }
 
     // Earlier figures stay on screen while these are recounted.
     LaunchedEffect(pins, model.volumes, model.refreshKey) {
@@ -148,16 +156,32 @@ fun StorageScreen(model: AppViewModel) {
     }
 
     Column {
-        TopBar("File Browser", model)
+        TopBar("ShopDeck", model)
         LazyColumn(
+            Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(bottom = 12.dp),
         ) {
             model.pending?.let { clip -> item(key = "clipboard") { ClipboardNote(model, clip) } }
             section("Storage", storage)
             if (categories.isNotEmpty()) section("Categories", categories)
-            section("Pinned Shortcuts", shortcuts)
-            if (shortcuts.isEmpty()) {
+            item(key = "pins-header") {
+                HubHeader("Pinned Shortcuts") {
+                    if (pins.isNotEmpty()) {
+                        TextButton({ editing = !editing }, Modifier.heightIn(min = 48.dp)) {
+                            Text(if (editing) "Done Editing" else "Edit Pins")
+                        }
+                    }
+                }
+            }
+            if (editing) {
+                items(pins.size, key = { "edit-" + pins[it].id }) { i ->
+                    PinEditor(model, pins[i], onRename = { renaming = pins[i] })
+                }
+            } else {
+                rows("pins", shortcuts)
+            }
+            if (pins.isEmpty()) {
                 item(key = "no-pins") {
                     Text(
                         "No pinned folders yet. Open a folder, then tap \"Pin This Folder\".",
@@ -169,11 +193,28 @@ fun StorageScreen(model: AppViewModel) {
                 BigButton("Rescan SD Cards", Modifier.padding(12.dp), outlined = true) { model.refresh() }
             }
         }
+        HomeToolbar(model)
+    }
+
+    renaming?.let { pin ->
+        TextDialog(
+            title = "Display name",
+            initial = pin.alias ?: pin.displayName,
+            hint = "The folder on disk is not renamed. Leave empty to use its own name.",
+            onDismiss = { renaming = null },
+        ) {
+            model.pins.rename(pin.id, it)
+            renaming = null
+        }
     }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String, items: List<HubItem>) {
     item(key = title) { HubHeader(title) }
+    rows(title, items)
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.rows(title: String, items: List<HubItem>) {
     val rows = items.chunked(2)
     items(rows.size, key = { title + rows[it].first().key }) { HubRow(rows[it][0], rows[it].getOrNull(1)) }
 }

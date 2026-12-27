@@ -26,6 +26,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -100,7 +102,6 @@ class MainActivity : ComponentActivity() {
                                 BackHandler(enabled = model.canGoBack) { model.back() }
                                 when (val screen = model.screen) {
                                     Screen.Home -> HomeScreen(model)
-                                    Screen.Storage -> StorageScreen(model)
                                     is Screen.Folder -> key(screen.dir) { FolderScreen(model, screen.dir) }
                                     Screen.Recent -> RecentScreen(model)
                                     Screen.Media -> MediaScreen(model)
@@ -112,7 +113,12 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        SnackbarHost(model.snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+                        // Kept clear of the home screen's bottom toolbar.
+                    val lift = if (model.screen == Screen.Home) 72.dp else 0.dp
+                    SnackbarHost(
+                        model.snackbar,
+                        Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = lift),
+                    )
                     }
                 }
                 transfer?.let { TransferDialog(it) }

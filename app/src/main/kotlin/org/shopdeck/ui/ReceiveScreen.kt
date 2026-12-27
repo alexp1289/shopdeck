@@ -146,8 +146,8 @@ fun ReceiveScreen(model: AppViewModel) {
                 if (receiver.files.isNotEmpty()) {
                     Text("Save Into", style = MaterialTheme.typography.titleLarge)
                     if (folders.isEmpty()) {
-                        Text("Pin a folder first: open it in File Browser and tap \"Pin This Folder\".")
-                        BigButton("File Browser", outlined = true) { model.open(Screen.Storage) }
+                        Text("Pin a folder first: open it from the home screen and tap \"Pin This Folder\".")
+                        BigButton("Go to Home Screen", outlined = true) { model.home() }
                     } else {
                         ButtonBar {
                             folders.forEach { (pin, _) ->
