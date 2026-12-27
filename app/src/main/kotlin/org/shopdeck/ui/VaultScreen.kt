@@ -82,58 +82,63 @@ fun VaultScreen(model: AppViewModel) {
         }
     }
 
-    Column {
-        TopBar("APK Vault", model)
-        ButtonBar {
-            BigButton("APK Files", outlined = showInstalled) { showInstalled = false }
-            BigButton("Installed Apps", outlined = !showInstalled) { showInstalled = true }
-            if (showInstalled) {
-                BigButton("Back Up All", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
-            }
-        }
-        busy?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary) }
-
-        if (showInstalled) {
-            val list = apps
-            if (list == null) Text("Loading…", Modifier.padding(24.dp))
-            else LazyColumn {
-                items(list, key = { it.packageName }) { app ->
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                        Text(app.label)
-                        val split = if (app.apks.size > 1) "  •  split APK" else ""
-                        Text("${app.packageName}  •  code ${app.versionCode}$split", style = MaterialTheme.typography.bodyMedium)
-                        ButtonBar {
-                            BigButton("Back Up", enabled = busy == null) { backup(listOf(app)) }
-                            BigButton("App Info", outlined = true) { context.openAppInfo(app.packageName) }
-                        }
-                    }
-                    HorizontalDivider()
+    ShopDeckScreenFrame("APK Vault", model) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
+            ButtonBar {
+                BigButton("APK Files", outlined = showInstalled) { showInstalled = false }
+                BigButton("Installed Apps", outlined = !showInstalled) { showInstalled = true }
+                if (showInstalled) {
+                    BigButton("Back Up All", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
                 }
             }
-        } else {
-            val list = files
-            when {
-                list == null -> Text("Scanning…", Modifier.padding(24.dp))
-                list.isEmpty() -> Text("No APK files found in your pinned folders, Download, or ShopDeck.", Modifier.padding(24.dp))
-                else -> LazyColumn {
-                    items(list, key = { it.file.path }) { apk ->
-                        Row(
-                            Modifier.fillMaxWidth().padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            val icon = remember(apk.file) { apk.icon?.toBitmap(96, 96)?.asImageBitmap() }
-                            if (icon != null) Image(icon, null, Modifier.size(56.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(apk.label)
-                                Text(
-                                    "${apk.packageName}\nVersion ${apk.versionName} (${apk.versionCode})  •  ${formatSize(apk.file.length())}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
+            busy?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary) }
+        }
+        ShopDeckSectionCard(
+            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
+                .weight(1f, fill = false),
+        ) {
+            if (showInstalled) {
+                val list = apps
+                if (list == null) Text("Loading…", Modifier.padding(24.dp))
+                else LazyColumn {
+                    items(list, key = { it.packageName }) { app ->
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(app.label)
+                            val split = if (app.apks.size > 1) "  •  split APK" else ""
+                            Text("${app.packageName}  •  code ${app.versionCode}$split", style = MaterialTheme.typography.bodyMedium)
+                            ButtonBar {
+                                BigButton("Back Up", enabled = busy == null) { backup(listOf(app)) }
+                                BigButton("App Info", outlined = true) { context.openAppInfo(app.packageName) }
                             }
-                            BigButton("Install") { context.installApk(apk.file) }
                         }
                         HorizontalDivider()
+                    }
+                }
+            } else {
+                val list = files
+                when {
+                    list == null -> Text("Scanning…", Modifier.padding(24.dp))
+                    list.isEmpty() -> Text("No APK files found in your pinned folders, Download, or ShopDeck.", Modifier.padding(24.dp))
+                    else -> LazyColumn {
+                        items(list, key = { it.file.path }) { apk ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                val icon = remember(apk.file) { apk.icon?.toBitmap(96, 96)?.asImageBitmap() }
+                                if (icon != null) Image(icon, null, Modifier.size(56.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(apk.label)
+                                    Text(
+                                        "${apk.packageName}\nVersion ${apk.versionName} (${apk.versionCode})  •  ${formatSize(apk.file.length())}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                BigButton("Install") { context.installApk(apk.file) }
+                            }
+                            HorizontalDivider()
+                        }
                     }
                 }
             }

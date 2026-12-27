@@ -4,7 +4,6 @@
  */
 package org.shopdeck.ui
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,19 +30,20 @@ fun RecentScreen(model: AppViewModel) {
         }
     }
 
-    Column {
-        TopBar("Recent Reports", model)
+    ShopDeckScreenFrame("Recent Reports", model) {
         val found = files
-        when {
-            found == null -> Text("Scanning pinned folders…", Modifier.padding(24.dp))
-            found.isEmpty() -> Text("No PDFs or images in your pinned folders.", Modifier.padding(24.dp))
-            else -> {
-                if (Feature.WIFI_DROP in model.features) {
-                    ButtonBar {
-                        BigButton("Wi-Fi Drop Newest 20", outlined = true) { model.chooseShare(found.take(20)) }
-                    }
+        if (!found.isNullOrEmpty() && Feature.WIFI_DROP in model.features) {
+            ShopDeckSectionCard(Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = ScreenPadding)) {
+                ButtonBar {
+                    BigButton("Wi-Fi Drop Newest 20", outlined = true) { model.chooseShare(found.take(20)) }
                 }
-                LazyColumn {
+            }
+        }
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+            when {
+                found == null -> Text("Scanning pinned folders…", Modifier.padding(24.dp))
+                found.isEmpty() -> Text("No PDFs or images in your pinned folders.", Modifier.padding(24.dp))
+                else -> LazyColumn {
                     items(found, key = { it.path }) { file ->
                         val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
                             .format(Date(file.lastModified()))

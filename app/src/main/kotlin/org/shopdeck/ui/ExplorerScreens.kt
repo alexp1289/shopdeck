@@ -145,45 +145,76 @@ fun FolderScreen(model: AppViewModel, dir: File) {
         selected = if (file in selected) selected - file else selected + file
     }
 
-    Column {
-        TopBar(
-            model.volumeOf(dir)?.takeIf { it.root == dir }?.label ?: dir.name,
-            model,
-            onBack = { if (selecting) stopSelecting() else model.back() },
-        )
-        ButtonBar {
-            if (!pinned) {
-                BigButton("Pin This Folder", enabled = listing is Listing.Ready) { model.pinFolder(dir) }
-            }
-            BigButton("New Folder", enabled = writable, outlined = true) { creating = true }
-            // Offered only where there is something to paste and somewhere to put it.
-            if (pending != null && writable && !selecting) {
-                val count = plural(pending.sources.size, "Item")
-                BigButton("${pasteVerb(pending.mode)} $count Here") { model.paste(dir) }
-                BigButton("Clear Clipboard", outlined = true) { model.pending = null }
-            }
-            ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
-            ToggleChip("Search", searching) { if (it) searching = true else closeSearch() }
-            SortButton(model)
-        }
-        if (searching) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                label = { Text("Search this folder") },
-                singleLine = true,
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
-                trailingIcon = {
-                    IconButton({ if (query.isEmpty()) closeSearch() else query = "" }) {
-                        Icon(Icons.Filled.Clear, if (query.isEmpty()) "Close search" else "Clear search")
-                    }
+    val selectionBar: (@Composable () -> Unit)? = if (!selecting) null else {
+        {
+            SelectionBar(
+                model = model,
+                count = selected.size,
+                allSelected = selectable.isNotEmpty() && selected.containsAll(selectable),
+                canSelect = selectable.isNotEmpty(),
+                canMove = writable,
+                onDelete = { confirmingDelete = selected.toList() },
+                hasFiles = selected.any { it.isFile },
+                onSelectAll = { selected = selectable.toSet() },
+                onDeselectAll = { selected = emptySet() },
+                onDone = { stopSelecting() },
+                onCopyToSd = { pickingSd = true },
+                onTransfer = { mode ->
+                    model.pending = PendingTransfer(selected.toList(), mode)
+                    val verb = if (mode == TransferMode.COPY) "copy" else "move"
+                    model.showMessage(
+                        "${plural(selected.size, "item")} ready to $verb. Open a folder and tap ${pasteVerb(mode)}.",
+                    )
+                    stopSelecting()
                 },
+                onShare = { model.chooseShare(selected.toList()) },
             )
         }
-        if (model.deleting) Text("Deleting…", Modifier.padding(horizontal = 16.dp))
+    }
 
-        Column(Modifier.weight(1f)) {
+    ShopDeckScreenFrame(
+        model.volumeOf(dir)?.takeIf { it.root == dir }?.label ?: dir.name,
+        model,
+        onBack = { if (selecting) stopSelecting() else model.back() },
+        bottomBar = selectionBar,
+    ) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
+            ButtonBar {
+                if (!pinned) {
+                    BigButton("Pin This Folder", enabled = listing is Listing.Ready) { model.pinFolder(dir) }
+                }
+                BigButton("New Folder", enabled = writable, outlined = true) { creating = true }
+                // Offered only where there is something to paste and somewhere to put it.
+                if (pending != null && writable && !selecting) {
+                    val count = plural(pending.sources.size, "Item")
+                    BigButton("${pasteVerb(pending.mode)} $count Here") { model.paste(dir) }
+                    BigButton("Clear Clipboard", outlined = true) { model.pending = null }
+                }
+                ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
+                ToggleChip("Search", searching) { if (it) searching = true else closeSearch() }
+                SortButton(model)
+            }
+            if (searching) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    label = { Text("Search this folder") },
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    trailingIcon = {
+                        IconButton({ if (query.isEmpty()) closeSearch() else query = "" }) {
+                            Icon(Icons.Filled.Clear, if (query.isEmpty()) "Close search" else "Clear search")
+                        }
+                    },
+                )
+            }
+            if (model.deleting) Text("Deleting…", Modifier.padding(horizontal = 16.dp))
+        }
+        ShopDeckSectionCard(
+            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
+                .weight(1f, fill = false),
+        ) {
             when (val state = listing) {
                 Listing.Loading -> Text("Loading…", Modifier.padding(24.dp))
                 Listing.Restricted -> Notice(
@@ -235,31 +266,6 @@ fun FolderScreen(model: AppViewModel, dir: File) {
                     }
                 }
             }
-        }
-
-        if (selecting) {
-            SelectionBar(
-                model = model,
-                count = selected.size,
-                allSelected = selectable.isNotEmpty() && selected.containsAll(selectable),
-                canSelect = selectable.isNotEmpty(),
-                canMove = writable,
-                onDelete = { confirmingDelete = selected.toList() },
-                hasFiles = selected.any { it.isFile },
-                onSelectAll = { selected = selectable.toSet() },
-                onDeselectAll = { selected = emptySet() },
-                onDone = { stopSelecting() },
-                onCopyToSd = { pickingSd = true },
-                onTransfer = { mode ->
-                    model.pending = PendingTransfer(selected.toList(), mode)
-                    val verb = if (mode == TransferMode.COPY) "copy" else "move"
-                    model.showMessage(
-                        "${plural(selected.size, "item")} ready to $verb. Open a folder and tap ${pasteVerb(mode)}.",
-                    )
-                    stopSelecting()
-                },
-                onShare = { model.chooseShare(selected.toList()) },
-            )
         }
     }
 

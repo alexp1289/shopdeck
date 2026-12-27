@@ -88,41 +88,8 @@ fun MediaScreen(model: AppViewModel) {
     }
     BackHandler(enabled = selecting) { stopSelecting() }
 
-    Column(Modifier.fillMaxSize()) {
-        TopBar("Media Browser", model, onBack = { if (selecting) stopSelecting() else model.back() })
-        ButtonBar {
-            MediaFilter.entries.forEach {
-                ToggleChip(it.label, filter == it) { _ -> model.mediaFilter = it }
-            }
-            ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
-        }
-        if (all != null && all.size >= MEDIA_LIMIT) {
-            Text("Showing the newest $MEDIA_LIMIT files.", Modifier.padding(horizontal = 16.dp))
-        }
-
-        Box(Modifier.weight(1f)) {
-            when {
-                all == null -> Text("Scanning…", Modifier.padding(24.dp))
-                shown.isEmpty() -> Text("Nothing here yet.", Modifier.padding(24.dp))
-                else -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(160.dp),
-                    state = model.mediaGrid,
-                    contentPadding = PaddingValues(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(shown, key = { it.file.path }) { item ->
-                        val checked = item.file in selected
-                        MediaCell(item, selecting, checked) {
-                            if (!selecting) model.open(Screen.Viewer(item.file))
-                            else selected = if (checked) selected - item.file else selected + item.file
-                        }
-                    }
-                }
-            }
-        }
-
-        if (selecting) {
+    val selectionBar: (@Composable () -> Unit)? = if (!selecting) null else {
+        {
             val visible = shown.map { it.file }
             SelectionBar(
                 model = model,
@@ -145,6 +112,49 @@ fun MediaScreen(model: AppViewModel) {
         }
     }
 
+    ShopDeckScreenFrame(
+        "Media Browser",
+        model,
+        onBack = { if (selecting) stopSelecting() else model.back() },
+        bottomBar = selectionBar,
+    ) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
+            ButtonBar {
+                MediaFilter.entries.forEach {
+                    ToggleChip(it.label, filter == it) { _ -> model.mediaFilter = it }
+                }
+                ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
+            }
+            if (all != null && all.size >= MEDIA_LIMIT) {
+                Text("Showing the newest $MEDIA_LIMIT files.", Modifier.padding(horizontal = 16.dp))
+            }
+        }
+        ShopDeckSectionCard(
+            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
+                .weight(1f, fill = false),
+        ) {
+            when {
+                all == null -> Text("Scanning…", Modifier.padding(24.dp))
+                shown.isEmpty() -> Text("Nothing here yet.", Modifier.padding(24.dp))
+                else -> LazyVerticalGrid(
+                    columns = GridCells.Adaptive(160.dp),
+                    state = model.mediaGrid,
+                    contentPadding = PaddingValues(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(shown, key = { it.file.path }) { item ->
+                        val checked = item.file in selected
+                        MediaCell(item, selecting, checked) {
+                            if (!selecting) model.open(Screen.Viewer(item.file))
+                            else selected = if (checked) selected - item.file else selected + item.file
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (pickingSd) {
         SdPickerSheet(model, selected.size, onDismiss = { pickingSd = false }) { destination ->
             if (model.startTransfer(selected.toList(), destination, TransferMode.COPY)) {
@@ -161,7 +171,8 @@ private fun MediaCell(item: MediaItem, selecting: Boolean, checked: Boolean, onC
     Card(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        border = if (checked) BorderStroke(4.dp, MaterialTheme.colorScheme.primary) else null,
+        border = if (checked) BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+        else BorderStroke(Hairline, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Box(Modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
             val bitmap = thumbnail

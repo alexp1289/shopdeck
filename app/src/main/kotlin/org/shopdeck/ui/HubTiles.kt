@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,10 +69,7 @@ data class HubItem(
 @Composable
 fun HubHeader(title: String, action: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .heightIn(min = 48.dp)
-            .padding(start = 16.dp, end = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -83,12 +80,13 @@ fun HubHeader(title: String, action: @Composable () -> Unit = {}) {
         )
         action()
     }
+    HorizontalDivider()
 }
 
 /** One row of the two-column grid. */
 @Composable
 fun HubRow(left: HubItem, right: HubItem?) {
-    Row(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         HubTile(left, Modifier.weight(1f))
         if (right != null) HubTile(right, Modifier.weight(1f)) else Box(Modifier.weight(1f))
     }

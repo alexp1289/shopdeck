@@ -4,13 +4,14 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
 import android.os.Environment
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -155,45 +156,56 @@ fun HomeScreen(model: AppViewModel) {
         }
     }
 
-    Column {
-        TopBar("ShopDeck", model)
+    ShopDeckScreenFrame("ShopDeck", model, bottomBar = { HomeToolbar(model) }) {
         LazyColumn(
-            Modifier.weight(1f),
+            Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            contentPadding = PaddingValues(bottom = 12.dp),
+            contentPadding = PaddingValues(ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(ScreenPadding),
         ) {
-            model.pending?.let { clip -> item(key = "clipboard") { ClipboardNote(model, clip) } }
-            section("Storage", storage)
-            if (categories.isNotEmpty()) section("Categories", categories)
-            item(key = "pins-header") {
-                HubHeader("Pinned Shortcuts") {
-                    if (pins.isNotEmpty()) {
-                        TextButton({ editing = !editing }, Modifier.heightIn(min = 48.dp)) {
-                            Text(if (editing) "Done Editing" else "Edit Pins")
-                        }
+            model.pending?.let { clip ->
+                item(key = "clipboard") { ShopDeckSectionCard { ClipboardNote(model, clip) } }
+            }
+            item(key = "storage") {
+                ShopDeckSectionCard {
+                    HubHeader("Storage")
+                    HubGrid(storage)
+                }
+            }
+            if (categories.isNotEmpty()) {
+                item(key = "categories") {
+                    ShopDeckSectionCard {
+                        HubHeader("Categories")
+                        HubGrid(categories)
                     }
                 }
             }
-            if (editing) {
-                items(pins.size, key = { "edit-" + pins[it].id }) { i ->
-                    PinEditor(model, pins[i], onRename = { renaming = pins[i] })
-                }
-            } else {
-                rows("pins", shortcuts)
-            }
-            if (pins.isEmpty()) {
-                item(key = "no-pins") {
-                    Text(
-                        "No pinned folders yet. Open a folder, then tap \"Pin This Folder\".",
-                        Modifier.padding(16.dp),
-                    )
+            item(key = "pins") {
+                ShopDeckSectionCard {
+                    HubHeader("Pinned Shortcuts") {
+                        if (pins.isNotEmpty()) {
+                            TextButton({ editing = !editing }, Modifier.heightIn(min = 48.dp)) {
+                                Text(if (editing) "Done Editing" else "Edit Pins")
+                            }
+                        }
+                    }
+                    if (editing) {
+                        pins.forEach { pin -> PinEditor(model, pin, onRename = { renaming = pin }) }
+                    } else {
+                        HubGrid(shortcuts)
+                    }
+                    if (pins.isEmpty()) {
+                        Text(
+                            "No pinned folders yet. Open a folder, then tap \"Pin This Folder\".",
+                            Modifier.padding(16.dp),
+                        )
+                    }
                 }
             }
             item(key = "rescan") {
-                BigButton("Rescan SD Cards", Modifier.padding(12.dp), outlined = true) { model.refresh() }
+                BigButton("Rescan SD Cards", outlined = true) { model.refresh() }
             }
         }
-        HomeToolbar(model)
     }
 
     renaming?.let { pin ->
@@ -209,14 +221,9 @@ fun HomeScreen(model: AppViewModel) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String, items: List<HubItem>) {
-    item(key = title) { HubHeader(title) }
-    rows(title, items)
-}
-
-private fun androidx.compose.foundation.lazy.LazyListScope.rows(title: String, items: List<HubItem>) {
-    val rows = items.chunked(2)
-    items(rows.size, key = { title + rows[it].first().key }) { HubRow(rows[it][0], rows[it].getOrNull(1)) }
+@Composable
+private fun HubGrid(items: List<HubItem>) {
+    items.chunked(2).forEach { HubRow(it[0], it.getOrNull(1)) }
 }
 
 /** A size that never wraps between the number and its unit. */

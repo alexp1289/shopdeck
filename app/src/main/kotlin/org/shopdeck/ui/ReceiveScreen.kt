@@ -133,8 +133,7 @@ fun ReceiveScreen(model: AppViewModel) {
             BigButton("Advanced ▾", outlined = true) { advanced = true }
         }
     } else {
-        Column {
-            TopBar("Scan to Receive", model)
+        ShopDeckScreenFrame("Scan to Receive", model) {
             CenteredPage {
                 StatusMessage(receiver)
                 receiver.busy?.let {
