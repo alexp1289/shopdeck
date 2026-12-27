@@ -26,19 +26,26 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
+/** Time between sweeps on cameras without continuous focus: long enough to settle and decode. */
+private const val FALLBACK_INTERVAL_MILLIS = 2750L
+/** How long the spot the user tapped stays locked. */
+private const val TAP_HOLD_MILLIS = 3000L
+
 /** One thread for every camera call, so a closing view always releases before the next one opens. */
 private val cameraHandler: Handler by lazy {
     Handler(HandlerThread("qr-camera").apply { start() }.looper)
 }
 
 /**
- * Camera preview that decodes QR codes. Focuses continuously from the start; a tap forces a fresh
- * focus at that spot. All callbacks arrive on the main thread.
+ * Camera preview that decodes QR codes. Uses the camera's continuous focus so a lock is not
+ * interrupted; only cameras without it are refocused periodically. A tap focuses on that spot.
+ * All callbacks arrive on the main thread.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class QrCameraView(
     context: Context,
-    private val onText: (String) -> Unit,
+    /** Returns true if the code was the one wanted, which ends focusing and decoding. */
+    private val onText: (String) -> Boolean,
     /** Width divided by height of the upright preview. */
     private val onAspectRatio: (Float) -> Unit,
     private val onError: () -> Unit,
@@ -49,18 +56,12 @@ class QrCameraView(
     private val info = Camera.CameraInfo()
     private var rotation = 0
     private var size: Camera.Size? = null
-    private var continuousMode: String? = null
     private val reader = QRCodeReader()
     private var lastText: String? = null
     private var lastTextAt = 0L
+    private var finished = false
 
     private val resumeFocus = Runnable { startFocus() }
-    private val repeatFocus = object : Runnable {
-        override fun run() {
-            runCatching { camera?.autoFocus(null) }
-            cameraHandler.postDelayed(this, 2500)
-        }
-    }
 
     init {
         holder.addCallback(this)
@@ -94,6 +95,7 @@ class QrCameraView(
 
     private fun open(surface: SurfaceHolder) {
         close()
+        finished = false
         try {
             // Prefer the back camera; fall back to whatever exists.
             val count = Camera.getNumberOfCameras()
@@ -128,10 +130,10 @@ class QrCameraView(
 
     private fun close() {
         cameraHandler.removeCallbacks(resumeFocus)
-        cameraHandler.removeCallbacks(repeatFocus)
         camera?.run {
             runCatching {
                 setPreviewCallbackWithBuffer(null)
+                cancelAutoFocus()
                 stopPreview()
             }
             release()
@@ -156,37 +158,48 @@ class QrCameraView(
         post { onAspectRatio(ratio) }
     }
 
-    /** Continuous focus where the camera has it; otherwise refocus every few seconds. */
+    /**
+     * Continuous focus where the camera has it. Otherwise a sweep at the centre, repeated with
+     * enough time between for the lens to settle. Fixed-focus cameras need nothing.
+     */
     private fun startFocus() {
         val opened = camera ?: return
-        cameraHandler.removeCallbacks(repeatFocus)
+        if (finished) return
+        val modes = runCatching { opened.parameters.supportedFocusModes }.getOrNull().orEmpty()
+        val continuous = listOf(
+            Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE,
+            Camera.Parameters.FOCUS_MODE_CONTINUOUS_VIDEO,
+        ).firstOrNull { it in modes }
+        if (continuous == null) {
+            sweep(0.5f, 0.5f)
+            cameraHandler.postDelayed(resumeFocus, FALLBACK_INTERVAL_MILLIS)
+            return
+        }
         runCatching {
-            opened.cancelAutoFocus()
+            opened.cancelAutoFocus() // releases the lock left by a tap
             val parameters = opened.parameters
-            val modes = parameters.supportedFocusModes.orEmpty()
-            continuousMode = listOf(
-                Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE,
-                Camera.Parameters.FOCUS_MODE_CONTINUOUS_VIDEO,
-            ).firstOrNull { it in modes }
-            val mode = continuousMode
-                ?: Camera.Parameters.FOCUS_MODE_AUTO.takeIf { it in modes }
-                ?: return
-            parameters.focusMode = mode
+            parameters.focusMode = continuous
             if (parameters.maxNumFocusAreas > 0) parameters.focusAreas = null
             if (parameters.maxNumMeteringAreas > 0) parameters.meteringAreas = null
             opened.parameters = parameters
-            if (continuousMode == null) cameraHandler.post(repeatFocus)
         }
     }
 
+    /** An immediate focus lock where the user tapped, held before normal focusing resumes. */
     private fun focusAt(x: Float, y: Float) {
-        val opened = camera ?: return
+        if (finished) return
         cameraHandler.removeCallbacks(resumeFocus)
-        cameraHandler.removeCallbacks(repeatFocus)
+        sweep(x, y)
+        // Scheduled whether or not the sweep worked, so focusing never stays stopped.
+        cameraHandler.postDelayed(resumeFocus, TAP_HOLD_MILLIS)
+    }
+
+    /** One focus run at a point of the preview. */
+    private fun sweep(x: Float, y: Float) {
+        val opened = camera ?: return
         runCatching {
-            opened.cancelAutoFocus()
+            opened.cancelAutoFocus() // abandons a run in progress
             val parameters = opened.parameters
-            // A fixed-focus camera has no "auto" mode and nothing to do.
             if (Camera.Parameters.FOCUS_MODE_AUTO !in parameters.supportedFocusModes.orEmpty()) return
             parameters.focusMode = Camera.Parameters.FOCUS_MODE_AUTO
             if (info.facing == Camera.CameraInfo.CAMERA_FACING_BACK) {
@@ -198,13 +211,18 @@ class QrCameraView(
             opened.parameters = parameters
             opened.autoFocus(null)
         }
-        // Posted even if the request failed, so continuous focus always comes back.
-        cameraHandler.postDelayed(resumeFocus, 3000)
+    }
+
+    /** The wanted code has been read: stop moving the lens and stop decoding. */
+    private fun finish() {
+        finished = true
+        cameraHandler.removeCallbacks(resumeFocus)
+        runCatching { camera?.cancelAutoFocus() }
     }
 
     private fun decode(data: ByteArray, source: Camera) {
         val preview = size
-        if (preview != null) {
+        if (preview != null && !finished) {
             // The first width*height bytes of NV21 are the grey image; QR codes read at any angle.
             val luminance = PlanarYUVLuminanceSource(
                 data, preview.width, preview.height, 0, 0, preview.width, preview.height, false,
@@ -226,6 +244,6 @@ class QrCameraView(
         val repeat = text == lastText && now - lastTextAt < 3000
         lastText = text
         lastTextAt = now
-        if (!repeat) post { onText(text) }
+        if (!repeat) post { if (onText(text)) cameraHandler.post { finish() } }
     }
 }
