@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -39,6 +40,7 @@ import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.shopdeck.data.PinnedFolder
 import org.shopdeck.storage.FileScanner
 import org.shopdeck.storage.Restricted
 import org.shopdeck.storage.TransferMode
@@ -103,6 +105,9 @@ fun FolderScreen(model: AppViewModel, dir: File) {
         selected = selected.filter { it.exists() }.toSet()
     }
     val pending = model.pending
+    val pins by model.pins.pins.collectAsState()
+    val pinned = PinnedFolder.fromDirectory(dir, model.volumeRoots)
+        ?.let { here -> pins.any { it.sameTarget(here) } } == true
     val writable = model.volumeOf(dir)?.writable == true && listing is Listing.Ready
 
     fun openFile(file: File) {
@@ -135,7 +140,9 @@ fun FolderScreen(model: AppViewModel, dir: File) {
             onBack = { if (selecting) stopSelecting() else model.back() },
         )
         ButtonBar {
-            BigButton("Pin This Folder", enabled = listing is Listing.Ready) { model.pinFolder(dir) }
+            if (!pinned) {
+                BigButton("Pin This Folder", enabled = listing is Listing.Ready) { model.pinFolder(dir) }
+            }
             BigButton("New folder", enabled = writable, outlined = true) { creating = true }
             if (pending == null) {
                 ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }

@@ -48,7 +48,6 @@ data class PendingTransfer(val sources: List<File>, val mode: TransferMode)
 enum class Feature(val label: String) {
     RECENT("Recent Reports"),
     VAULT("APK Vault"),
-    BENCH_BAR("Quick Bench Bar"),
     WIFI_DROP("Wi-Fi Drop"),
     RECEIVE("Scan to Receive"),
 }
@@ -72,8 +71,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var pending by mutableStateOf<PendingTransfer?>(null)
 
     var features by mutableStateOf(Feature.entries.filter { prefs.getBoolean(it.name, true) }.toSet())
-        private set
-    var keepAwake by mutableStateOf(prefs.getBoolean("keepAwake", false))
         private set
     var verifyChecksum by mutableStateOf(prefs.getBoolean("verifyChecksum", true))
         private set
@@ -136,11 +133,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putBoolean(feature.name, on).apply()
         features = if (on) features + feature else features - feature
         if (feature == Feature.WIFI_DROP && !on) stopDrop()
-    }
-
-    fun updateKeepAwake(on: Boolean) {
-        prefs.edit().putBoolean("keepAwake", on).apply()
-        keepAwake = on
     }
 
     fun updateVerifyChecksum(on: Boolean) {

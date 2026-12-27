@@ -5,7 +5,6 @@
 package org.shopdeck.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,8 +19,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,9 +35,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.shopdeck.data.PinnedFolder
-import org.shopdeck.system.openAppInfo
-import org.shopdeck.system.openBluetoothSettings
-import org.shopdeck.system.openWifiSettings
 import org.shopdeck.system.toast
 
 @Composable
@@ -121,22 +115,6 @@ fun HomeScreen(model: AppViewModel) {
                             }
                         }
                     }
-                }
-            }
-        }
-
-        if (Feature.BENCH_BAR in model.features) {
-            BottomAppBar {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val chip = Modifier.heightIn(min = 56.dp)
-                    AssistChip({ context.openWifiSettings() }, { Text("Wi-Fi") }, chip)
-                    AssistChip({ context.openBluetoothSettings() }, { Text("Bluetooth") }, chip)
-                    AssistChip({ context.openAppInfo() }, { Text("App info") }, chip)
-                    ToggleChip("Keep screen awake", model.keepAwake) { model.updateKeepAwake(it) }
                 }
             }
         }

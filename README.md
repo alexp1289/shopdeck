@@ -12,7 +12,6 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 - Material 3 teal light and dark themes (optional wallpaper colors on Android 12+)
 - Recent Reports, PDF/image viewer and printing
 - APK Vault (install APK files, back up installed user apps)
-- Quick Bench Bar (Wi-Fi, Bluetooth, App info, keep screen awake)
 - Wi-Fi Drop: temporary local download page with QR code
 - Scan to Receive: scan that QR code (or type IP, port and code) and save PDFs into a pinned folder; works offline on the local network
 

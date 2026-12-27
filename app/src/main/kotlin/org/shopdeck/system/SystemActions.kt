@@ -28,8 +28,6 @@ fun Context.launchSafely(intent: Intent) {
     }
 }
 
-fun Context.openWifiSettings() = launchSafely(Intent(Settings.ACTION_WIFI_SETTINGS))
-fun Context.openBluetoothSettings() = launchSafely(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
 fun Context.openPrintSettings() = launchSafely(Intent(Settings.ACTION_PRINT_SETTINGS))
 fun Context.openAppInfo(packageName: String = this.packageName) = launchSafely(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
