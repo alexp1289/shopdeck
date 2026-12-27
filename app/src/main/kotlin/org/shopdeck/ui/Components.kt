@@ -84,7 +84,13 @@ fun ButtonBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 /** Material 3 top bar with the persistent SD card shortcut. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopBar(title: String, model: AppViewModel, onBack: () -> Unit = { model.back() }) {
+fun TopBar(
+    title: String,
+    model: AppViewModel,
+    onBack: () -> Unit = { model.back() },
+    /** Extra buttons at the far right. */
+    actions: @Composable () -> Unit = {},
+) {
     TopAppBar(
         title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
@@ -99,6 +105,7 @@ fun TopBar(title: String, model: AppViewModel, onBack: () -> Unit = { model.back
             if (model.canGoBack) {
                 IconButton({ model.home() }, Modifier.size(56.dp)) { Icon(Icons.Filled.Home, "Home") }
             }
+            actions()
         },
     )
 }

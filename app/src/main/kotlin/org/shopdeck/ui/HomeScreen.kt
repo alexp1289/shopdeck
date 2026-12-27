@@ -18,8 +18,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -45,7 +49,11 @@ fun HomeScreen(model: AppViewModel) {
     var renaming by remember { mutableStateOf<PinnedFolder?>(null) }
 
     Column {
-        TopBar("ShopDeck", model)
+        TopBar("ShopDeck", model) {
+            IconButton({ model.open(Screen.Settings) }, Modifier.size(56.dp)) {
+                Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+            }
+        }
         ButtonBar {
             val card = model.sdCard
             val free = remember(card, model.refreshKey) { card?.root?.usableSpace ?: 0L }
@@ -60,7 +68,6 @@ fun HomeScreen(model: AppViewModel) {
             if (Feature.WIFI_DROP in model.features) BigButton("Wi-Fi Drop") { model.open(Screen.WifiDrop) }
             if (Feature.RECEIVE in model.features) BigButton("Scan to Receive") { model.open(Screen.Receive) }
             BigButton(if (editing) "Done editing" else "Edit pins", outlined = true) { editing = !editing }
-            BigButton("Settings", outlined = true) { model.open(Screen.Settings) }
         }
 
         if (pins.isEmpty()) {
