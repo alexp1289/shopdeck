@@ -9,7 +9,7 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 - Home screen of large pinned-folder buttons with aliases, reordering, and JSON backup/restore
 - File explorer for internal storage, SD cards and USB OTG drives/readers; multi-select Copy/Move with conflict prompts and verification
 - SD Card shortcut on the home screen and top bar, and one-tap **Copy to SD** from a visible Selection mode
-- Material 3 high-contrast light and dark themes (optional wallpaper colors on Android 12+)
+- Material 3 teal light and dark themes (optional wallpaper colors on Android 12+)
 - Recent Reports, PDF/image viewer and printing
 - APK Vault (install APK files, back up installed user apps)
 - Quick Bench Bar (Wi-Fi, Bluetooth, App info, keep screen awake)

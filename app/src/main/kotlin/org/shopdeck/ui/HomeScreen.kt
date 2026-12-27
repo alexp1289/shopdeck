@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -90,7 +89,7 @@ fun HomeScreen(model: AppViewModel) {
                             if (available) model.open(Screen.Folder(dir!!))
                             else context.toast("Folder is missing or its SD card is not inserted")
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = MaterialTheme.shapes.large,
                     ) {
                         Column(Modifier.padding(16.dp)) {
                             Row(
