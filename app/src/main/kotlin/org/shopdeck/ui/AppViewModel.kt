@@ -1,0 +1,227 @@
+/*
+ * Copyright 2026 The ShopDeck Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.shopdeck.ui
+
+import android.app.Application
+import android.content.Context
+import android.os.Environment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import org.shopdeck.data.PinRepository
+import org.shopdeck.data.PinnedFolder
+import org.shopdeck.storage.StorageAccess
+import org.shopdeck.storage.TransferManager
+import org.shopdeck.storage.TransferMode
+import org.shopdeck.storage.Verify
+import org.shopdeck.storage.Volume
+import org.shopdeck.storage.Volumes
+import org.shopdeck.storage.pickSdCard
+import org.shopdeck.system.toast
+import org.shopdeck.wifi.DropServer
+import org.shopdeck.wifi.localWifiAddress
+
+sealed interface Screen {
+    data object Home : Screen
+    data object Storage : Screen
+    data class Folder(val dir: File) : Screen
+    data object Recent : Screen
+    data class Viewer(val file: File) : Screen
+    data object Vault : Screen
+    data object WifiDrop : Screen
+    data object Settings : Screen
+}
+
+/** Files waiting for the user to choose a destination. */
+data class PendingTransfer(val sources: List<File>, val mode: TransferMode)
+
+enum class Feature(val label: String) {
+    RECENT("Recent Reports"),
+    VAULT("APK Vault"),
+    BENCH_BAR("Quick Bench Bar"),
+    WIFI_DROP("Wi-Fi Drop"),
+}
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    val pins = PinRepository(File(app.filesDir, "pins.json"))
+
+    private val stack = mutableStateListOf<Screen>(Screen.Home)
+    val screen: Screen get() = stack.last()
+    val canGoBack: Boolean get() = stack.size > 1
+
+    var hasAccess by mutableStateOf(StorageAccess.isGranted(app))
+        private set
+    var volumes by mutableStateOf(Volumes.list(app))
+        private set
+    /** Bumped to make screens re-read the file system. */
+    var refreshKey by mutableStateOf(0)
+        private set
+
+    var pending by mutableStateOf<PendingTransfer?>(null)
+
+    var features by mutableStateOf(Feature.entries.filter { prefs.getBoolean(it.name, true) }.toSet())
+        private set
+    var keepAwake by mutableStateOf(prefs.getBoolean("keepAwake", false))
+        private set
+    var verifyChecksum by mutableStateOf(prefs.getBoolean("verifyChecksum", true))
+        private set
+
+    var themeMode by mutableStateOf(
+        ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.SYSTEM,
+    )
+        private set
+    var dynamicColor by mutableStateOf(prefs.getBoolean("dynamicColor", false))
+        private set
+
+    var shareFiles by mutableStateOf<List<File>>(emptyList())
+        private set
+    var dropUrl by mutableStateOf<String?>(null)
+        private set
+    private var server: DropServer? = null
+
+    val volumeRoots: Map<String, File> get() = volumes.associate { it.id to it.root }
+
+    /** The mounted microSD card, or null. */
+    val sdCard: Volume? get() = pickSdCard(volumes, { it.removable }, { it.label })
+
+    fun openSdCard() {
+        val root = sdCard?.root ?: return
+        if (screen != Screen.Folder(root)) open(Screen.Folder(root))
+    }
+
+    fun updateThemeMode(mode: ThemeMode) {
+        prefs.edit().putString("theme", mode.name).apply()
+        themeMode = mode
+    }
+
+    fun updateDynamicColor(on: Boolean) {
+        prefs.edit().putBoolean("dynamicColor", on).apply()
+        dynamicColor = on
+    }
+
+    fun open(screen: Screen) {
+        stack.add(screen)
+    }
+
+    fun back() {
+        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+    }
+
+    fun home() {
+        while (stack.size > 1) stack.removeAt(stack.lastIndex)
+    }
+
+    /** Re-check permission and SD cards, e.g. after returning from Settings. */
+    fun refresh() {
+        hasAccess = StorageAccess.isGranted(getApplication())
+        volumes = Volumes.list(getApplication())
+        refreshKey++
+    }
+
+    fun setFeature(feature: Feature, on: Boolean) {
+        prefs.edit().putBoolean(feature.name, on).apply()
+        features = if (on) features + feature else features - feature
+        if (feature == Feature.WIFI_DROP && !on) stopDrop()
+    }
+
+    fun updateKeepAwake(on: Boolean) {
+        prefs.edit().putBoolean("keepAwake", on).apply()
+        keepAwake = on
+    }
+
+    fun updateVerifyChecksum(on: Boolean) {
+        prefs.edit().putBoolean("verifyChecksum", on).apply()
+        verifyChecksum = on
+    }
+
+    fun volumeOf(file: File): Volume? =
+        volumes.firstOrNull { file.path == it.root.path || file.path.startsWith(it.root.path + "/") }
+
+    fun pinFolder(dir: File) {
+        val pin = PinnedFolder.fromDirectory(dir, volumeRoots)
+        val message = when {
+            pin == null -> "This folder is not on a known volume"
+            pins.add(pin) -> "Pinned ${pin.displayName}"
+            else -> "Already pinned"
+        }
+        getApplication<Application>().toast(message)
+    }
+
+    /** @return false if another transfer is still running. */
+    fun startTransfer(sources: List<File>, destination: File, mode: TransferMode): Boolean {
+        val verify = if (verifyChecksum) Verify.SHA256 else Verify.SIZE
+        val started = TransferManager.start(getApplication(), sources, destination, mode, verify)
+        if (!started) getApplication<Application>().toast("A transfer is already running")
+        return started
+    }
+
+    fun paste(destination: File) {
+        val job = pending ?: return
+        if (startTransfer(job.sources, destination, job.mode)) pending = null
+    }
+
+    // ---- Pin backup ----
+
+    val backupDir = File(Environment.getExternalStorageDirectory(), "Documents/ShopDeck")
+
+    fun backupPins() {
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val target = File(backupDir, "shopdeck-pins-$stamp.json")
+        val message = runCatching { pins.exportTo(target) }
+            .fold({ "Saved ${target.path}" }, { "Backup failed: ${it.message}" })
+        getApplication<Application>().toast(message)
+    }
+
+    fun restorePins(file: File, replace: Boolean) {
+        val message = runCatching { pins.import(file, replace) }
+            .fold({ "Restored; $it pinned folder(s)" }, { "Restore failed: ${it.message}" })
+        getApplication<Application>().toast(message)
+    }
+
+    // ---- Wi-Fi Drop ----
+
+    fun chooseShare(files: List<File>) {
+        stopDrop()
+        shareFiles = files.filter { it.isFile }
+        open(Screen.WifiDrop)
+    }
+
+    fun startDrop() {
+        stopDrop()
+        val app = getApplication<Application>()
+        val address = localWifiAddress(app) ?: return app.toast("Connect to Wi-Fi first")
+        lateinit var created: DropServer
+        created = DropServer(shareFiles, onStopped = {
+            // May run on a server thread.
+            app.mainExecutor.execute {
+                if (server === created) {
+                    server = null
+                    dropUrl = null
+                }
+            }
+        })
+        try {
+            dropUrl = created.start(address)
+            server = created
+        } catch (e: java.io.IOException) {
+            app.toast("Could not start server: ${e.message}")
+        }
+    }
+
+    fun stopDrop() {
+        server?.stop()
+        server = null
+        dropUrl = null
+    }
+
+    override fun onCleared() = stopDrop()
+}

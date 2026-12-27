@@ -1,0 +1,65 @@
+/*
+ * Copyright 2026 The ShopDeck Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.shopdeck.ui
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+
+private fun qrCode(text: String, size: Int = 512): Bitmap {
+    val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
+    val pixels = IntArray(size * size) { if (matrix[it % size, it / size]) Color.BLACK else Color.WHITE }
+    return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+}
+
+@Composable
+fun WifiDropScreen(model: AppViewModel) {
+    Column {
+        TopBar("Wi-Fi Drop", model)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val files = model.shareFiles
+            val url = model.dropUrl
+            if (files.isEmpty()) {
+                Text("Select files in the file browser or Recent reports, then tap \"Wi-Fi Drop\".")
+                return@Column
+            }
+            if (url == null) {
+                Text("Off", style = MaterialTheme.typography.titleLarge)
+                BigButton("Start sharing ${files.size} file(s)") { model.startDrop() }
+            } else {
+                val code = remember(url) { qrCode(url).asImageBitmap() }
+                Image(code, "QR code for the download page", Modifier.size(280.dp))
+                Text(url, style = MaterialTheme.typography.titleLarge)
+                BigButton("Stop") { model.stopDrop() }
+                Text(
+                    "Anyone on this network who has the link can download these files, unencrypted. " +
+                        "Stops after 10 idle minutes or when you leave the app.",
+                )
+            }
+            files.forEach { Text(it.name, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
+}
