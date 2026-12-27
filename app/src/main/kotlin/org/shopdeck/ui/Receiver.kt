@@ -22,6 +22,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.shopdeck.wifi.LanClient
+import org.shopdeck.wifi.LanKeepAlive
 import org.shopdeck.wifi.LanLink
 import org.shopdeck.wifi.RemoteFile
 
@@ -94,6 +95,8 @@ class Receiver(
         if (busy != null) return
         busy = "Downloading ${file.name}…"
         message = null
+        // Keeps the CPU and Wi-Fi up if the screen goes off part-way.
+        val hold = LanKeepAlive.acquire(context)
         job = scope.launch {
             try {
                 var shown = 0L
@@ -109,17 +112,27 @@ class Receiver(
                             }
                         },
                         isCancelled = { !isActive },
+                        onRetry = { attempt, of ->
+                            shown = 0
+                            busy = "Connection lost. Reconnecting ($attempt of $of)…"
+                        },
                     )
                 }
                 report("Saved ${saved.name} to ${folder.path}", isError = false)
                 onSaved()
             } catch (e: IOException) {
-                report("Download failed. ${explain(e)}")
+                report(
+                    if (e.message == "Connection lost") {
+                        "Connection lost. Keep both devices on the same Wi-Fi with sharing on, then tap Save again."
+                    } else {
+                        "Download failed. ${explain(e)}"
+                    },
+                )
             } catch (e: SecurityException) {
                 report("Download failed. Android denied access")
             }
             busy = null
-        }
+        }.also { it.invokeOnCompletion { hold.release() } } // also runs on cancel
     }
 
     fun cancel() {

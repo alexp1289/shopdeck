@@ -22,12 +22,17 @@ data class RemoteFile(val name: String, val url: String)
 /**
  * Fetches PDFs from a [LanLink]. Redirects are refused so a link cannot lead off the local network,
  * and a download only takes its final name after it is complete and looks like a PDF.
+ * A download that loses the connection is retried, resuming where the server allows it.
  *
  * [open] lets the app route the request over Wi-Fi.
  */
 class LanClient(
+    private val retryDelayMillis: Long = 2_000,
     private val open: (URL) -> HttpURLConnection = { it.openConnection(Proxy.NO_PROXY) as HttpURLConnection },
 ) {
+    /** A failure that trying again cannot fix. */
+    private class Refused(message: String) : IOException(message)
+
     /** Connects and lists what can be saved: the link itself, or the PDFs on the page it shows. */
     fun list(link: LanLink): List<RemoteFile> = request(link.url) { connection ->
         if (connection.contentType.orEmpty().startsWith("text/html", ignoreCase = true)) {
@@ -51,56 +56,110 @@ class LanClient(
         }
     }
 
-    /** Saves [file] into [folder] without overwriting anything. Blocking. */
+    /**
+     * Saves [file] into [folder] without overwriting anything. Blocking. [onRetry] is told before
+     * each new attempt after the connection was lost.
+     */
     fun download(
         file: RemoteFile,
         folder: File,
         onProgress: (done: Long, total: Long) -> Unit = { _, _ -> },
         isCancelled: () -> Boolean = { false },
-    ): File = request(file.url) { connection ->
-        val total = connection.contentLengthLong
-        if (total > MAX_FILE) throw IOException("The file is too large")
-        if (total > folder.usableSpace) throw IOException("Not enough free space")
+        onRetry: (attempt: Int, of: Int) -> Unit = { _, _ -> },
+    ): File {
         val temp = File(folder, ".shopdeck-${UUID.randomUUID()}.part")
+        var tag: String? = null // identifies the server's copy, so resuming cannot mix two files
+        var attempt = 0
         try {
-            var done = 0L
-            var head = ByteArray(0)
-            connection.inputStream.use { input ->
-                FileOutputStream(temp).use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        if (isCancelled()) throw IOException("Download cancelled")
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        if (head.size < 1024) head += buffer.copyOf(minOf(n, 1024 - head.size))
-                        output.write(buffer, 0, n)
-                        done += n
-                        if (done > MAX_FILE) throw IOException("The file is too large")
-                        onProgress(done, total)
+            while (true) {
+                val had = temp.length()
+                try {
+                    val resume = tag?.takeIf { had > 0 }
+                    request(file.url, resume?.let { mapOf("Range" to "bytes=$had-", "If-Range" to it) }) {
+                        val appending = it.responseCode == 206
+                        if (appending && it.getHeaderField("Content-Range")?.startsWith("bytes $had-") != true) {
+                            throw Refused("The other device sent the wrong part of the file")
+                        }
+                        tag = it.getHeaderField("ETag")
+                        receive(it, temp, if (appending) had else 0, onProgress, isCancelled)
                     }
-                    output.fd.sync()
+                    break
+                } catch (e: Refused) {
+                    throw e
+                } catch (e: IOException) {
+                    // Progress since the last attempt earns a fresh set of retries.
+                    if (temp.length() > had) attempt = 0
+                    if (++attempt > RETRIES) throw IOException("Connection lost", e)
+                    onRetry(attempt, RETRIES)
+                    pause(retryDelayMillis * attempt, isCancelled)
                 }
             }
-            if (total >= 0 && done != total) throw IOException("Download was cut off")
-            if (!String(head, Charsets.ISO_8859_1).contains("%PDF-")) throw IOException("The file is not a PDF")
-            moveToFreeName(temp, File(folder, safeName(file.name)))
+            val head = ByteArray(1024)
+            val n = temp.inputStream().use { it.read(head) }
+            if (!String(head, 0, maxOf(n, 0), Charsets.ISO_8859_1).contains("%PDF-")) {
+                throw Refused("The file is not a PDF")
+            }
+            return moveToFreeName(temp, File(folder, safeName(file.name)))
         } finally {
             temp.delete()
         }
     }
 
-    private fun <T> request(url: String, block: (HttpURLConnection) -> T): T {
+    private fun receive(
+        connection: HttpURLConnection,
+        temp: File,
+        offset: Long,
+        onProgress: (Long, Long) -> Unit,
+        isCancelled: () -> Boolean,
+    ) {
+        val length = connection.contentLengthLong
+        val total = if (length < 0) -1 else offset + length
+        if (total > MAX_FILE) throw Refused("The file is too large")
+        if (length > temp.parentFile!!.usableSpace) throw Refused("Not enough free space")
+        var done = offset
+        connection.inputStream.use { input ->
+            FileOutputStream(temp, offset > 0).use { output ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    if (isCancelled()) throw Refused("Download cancelled")
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    output.write(buffer, 0, n)
+                    done += n
+                    if (done > MAX_FILE) throw Refused("The file is too large")
+                    onProgress(done, total)
+                }
+                output.fd.sync()
+            }
+        }
+        if (total >= 0 && done != total) throw IOException("Download was cut off")
+    }
+
+    private fun pause(millis: Long, isCancelled: () -> Boolean) {
+        val until = System.currentTimeMillis() + millis
+        while (System.currentTimeMillis() < until) {
+            if (isCancelled()) throw Refused("Download cancelled")
+            Thread.sleep(minOf(200L, maxOf(1L, until - System.currentTimeMillis())))
+        }
+    }
+
+    private fun <T> request(
+        url: String,
+        headers: Map<String, String>? = null,
+        block: (HttpURLConnection) -> T,
+    ): T {
         val connection = open(URL(url))
         try {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 10_000
             connection.readTimeout = 30_000
             connection.setRequestProperty("Accept-Encoding", "identity") // keep Content-Length honest
+            headers?.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             when (val status = connection.responseCode) {
-                200 -> return block(connection)
-                404 -> throw IOException("Not found. Check the code, and that sharing is still on")
-                in 300..399 -> throw IOException("The link redirects elsewhere, which is not allowed")
-                else -> throw IOException("The other device answered with error $status")
+                200, 206 -> return block(connection)
+                404 -> throw Refused("Not found. Check the code, and that sharing is still on")
+                in 300..399 -> throw Refused("The link redirects elsewhere, which is not allowed")
+                else -> throw Refused("The other device answered with error $status")
             }
         } finally {
             connection.disconnect()
@@ -152,6 +211,7 @@ class LanClient(
 
     companion object {
         private const val MAX_PAGE = 512 * 1024
+        private const val RETRIES = 5
         private const val MAX_FILE = 2L shl 30
         private val ANCHOR = Regex("<a\\s[^>]*href=\"([^\"]*)\"[^>]*>([^<]*)</a>", RegexOption.IGNORE_CASE)
 

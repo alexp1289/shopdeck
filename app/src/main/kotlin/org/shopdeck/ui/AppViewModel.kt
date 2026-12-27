@@ -28,7 +28,7 @@ import org.shopdeck.storage.Volume
 import org.shopdeck.storage.Volumes
 import org.shopdeck.storage.pickSdCard
 import org.shopdeck.system.toast
-import org.shopdeck.wifi.DropServer
+import org.shopdeck.wifi.DropHost
 import org.shopdeck.wifi.localWifiAddress
 
 sealed interface Screen {
@@ -90,11 +90,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var dynamicColor by mutableStateOf(prefs.getBoolean("dynamicColor", false))
         private set
 
-    var shareFiles by mutableStateOf<List<File>>(emptyList())
-        private set
-    var dropUrl by mutableStateOf<String?>(null)
-        private set
-    private var server: DropServer? = null
+    /** True while the camera viewfinder is in front of the user. */
+    var scannerActive by mutableStateOf(false)
 
     val receiver = Receiver(app, viewModelScope, onSaved = { refreshKey++ })
 
@@ -195,38 +192,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Wi-Fi Drop ----
 
     fun chooseShare(files: List<File>) {
-        stopDrop()
-        shareFiles = files.filter { it.isFile }
+        DropHost.choose(files.filter { it.isFile })
         open(Screen.WifiDrop)
     }
 
     fun startDrop() {
-        stopDrop()
         val app = getApplication<Application>()
         val address = localWifiAddress(app) ?: return app.toast("Connect to Wi-Fi first")
-        lateinit var created: DropServer
-        created = DropServer(shareFiles, onStopped = {
-            // May run on a server thread.
-            app.mainExecutor.execute {
-                if (server === created) {
-                    server = null
-                    dropUrl = null
-                }
-            }
-        })
         try {
-            dropUrl = created.start(address)
-            server = created
+            DropHost.start(app, address)
         } catch (e: java.io.IOException) {
             app.toast("Could not start server: ${e.message}")
         }
     }
 
-    fun stopDrop() {
-        server?.stop()
-        server = null
-        dropUrl = null
-    }
+    fun stopDrop() = DropHost.stop()
 
-    override fun onCleared() = stopDrop()
+    /** The app was closed (not just sent to the background), so sharing ends with it. */
+    override fun onCleared() = DropHost.stop()
 }
