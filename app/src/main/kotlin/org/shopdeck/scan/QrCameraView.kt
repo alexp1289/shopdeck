@@ -26,14 +26,21 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
+/** Pause between focus sweeps. Short, so a blurry picture is corrected quickly. */
+private const val REFOCUS_MILLIS = 700L
+/** Longer pause after a tap, so the spot the user chose stays in focus. */
+private const val TAP_HOLD_MILLIS = 3000L
+private const val SWEEP_TIMEOUT_MILLIS = 2000L
+
 /** One thread for every camera call, so a closing view always releases before the next one opens. */
 private val cameraHandler: Handler by lazy {
     Handler(HandlerThread("qr-camera").apply { start() }.looper)
 }
 
 /**
- * Camera preview that decodes QR codes. Focuses continuously from the start; a tap forces a fresh
- * focus at that spot. All callbacks arrive on the main thread.
+ * Camera preview that decodes QR codes. Keeps triggering autofocus on the middle of the picture,
+ * which locks on to a nearby code much sooner than the camera's own continuous mode; a tap focuses
+ * on that spot instead. All callbacks arrive on the main thread.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class QrCameraView(
@@ -49,18 +56,11 @@ class QrCameraView(
     private val info = Camera.CameraInfo()
     private var rotation = 0
     private var size: Camera.Size? = null
-    private var continuousMode: String? = null
     private val reader = QRCodeReader()
     private var lastText: String? = null
     private var lastTextAt = 0L
 
-    private val resumeFocus = Runnable { startFocus() }
-    private val repeatFocus = object : Runnable {
-        override fun run() {
-            runCatching { camera?.autoFocus(null) }
-            cameraHandler.postDelayed(this, 2500)
-        }
-    }
+    private val refocus = Runnable { focus(0.5f, 0.5f) }
 
     init {
         holder.addCallback(this)
@@ -68,7 +68,7 @@ class QrCameraView(
             if (event.action == MotionEvent.ACTION_UP && view.width > 0 && view.height > 0) {
                 val x = event.x / view.width
                 val y = event.y / view.height
-                cameraHandler.post { focusAt(x, y) }
+                cameraHandler.post { focus(x, y, hold = TAP_HOLD_MILLIS) }
             }
             true
         }
@@ -127,8 +127,7 @@ class QrCameraView(
     }
 
     private fun close() {
-        cameraHandler.removeCallbacks(resumeFocus)
-        cameraHandler.removeCallbacks(repeatFocus)
+        cameraHandler.removeCallbacks(refocus)
         camera?.run {
             runCatching {
                 setPreviewCallbackWithBuffer(null)
@@ -156,37 +155,38 @@ class QrCameraView(
         post { onAspectRatio(ratio) }
     }
 
-    /** Continuous focus where the camera has it; otherwise refocus every few seconds. */
+    /**
+     * Cameras that can be told to focus are driven by [focus]. The rest get continuous focus if
+     * they have it, and fixed-focus cameras need nothing.
+     */
     private fun startFocus() {
         val opened = camera ?: return
-        cameraHandler.removeCallbacks(repeatFocus)
+        val modes = runCatching { opened.parameters.supportedFocusModes }.getOrNull().orEmpty()
+        if (Camera.Parameters.FOCUS_MODE_AUTO in modes) {
+            focus(0.5f, 0.5f)
+            return
+        }
+        val continuous = listOf(
+            Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE,
+            Camera.Parameters.FOCUS_MODE_CONTINUOUS_VIDEO,
+        ).firstOrNull { it in modes } ?: return
         runCatching {
-            opened.cancelAutoFocus()
             val parameters = opened.parameters
-            val modes = parameters.supportedFocusModes.orEmpty()
-            continuousMode = listOf(
-                Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE,
-                Camera.Parameters.FOCUS_MODE_CONTINUOUS_VIDEO,
-            ).firstOrNull { it in modes }
-            val mode = continuousMode
-                ?: Camera.Parameters.FOCUS_MODE_AUTO.takeIf { it in modes }
-                ?: return
-            parameters.focusMode = mode
-            if (parameters.maxNumFocusAreas > 0) parameters.focusAreas = null
-            if (parameters.maxNumMeteringAreas > 0) parameters.meteringAreas = null
+            parameters.focusMode = continuous
             opened.parameters = parameters
-            if (continuousMode == null) cameraHandler.post(repeatFocus)
         }
     }
 
-    private fun focusAt(x: Float, y: Float) {
+    /**
+     * Runs one focus sweep at a point of the preview, then schedules the next one at the centre,
+     * [hold] milliseconds after this one finishes.
+     */
+    private fun focus(x: Float, y: Float, hold: Long = REFOCUS_MILLIS) {
         val opened = camera ?: return
-        cameraHandler.removeCallbacks(resumeFocus)
-        cameraHandler.removeCallbacks(repeatFocus)
+        cameraHandler.removeCallbacks(refocus)
         runCatching {
-            opened.cancelAutoFocus()
+            opened.cancelAutoFocus() // abandons a sweep in progress
             val parameters = opened.parameters
-            // A fixed-focus camera has no "auto" mode and nothing to do.
             if (Camera.Parameters.FOCUS_MODE_AUTO !in parameters.supportedFocusModes.orEmpty()) return
             parameters.focusMode = Camera.Parameters.FOCUS_MODE_AUTO
             if (info.facing == Camera.CameraInfo.CAMERA_FACING_BACK) {
@@ -196,10 +196,13 @@ class QrCameraView(
                 if (parameters.maxNumMeteringAreas > 0) parameters.meteringAreas = area
             }
             opened.parameters = parameters
-            opened.autoFocus(null)
+            opened.autoFocus { _, _ ->
+                cameraHandler.removeCallbacks(refocus)
+                cameraHandler.postDelayed(refocus, hold)
+            }
         }
-        // Posted even if the request failed, so continuous focus always comes back.
-        cameraHandler.postDelayed(resumeFocus, 3000)
+        // Some old drivers never report back; this keeps the cycle going regardless.
+        cameraHandler.postDelayed(refocus, hold + SWEEP_TIMEOUT_MILLIS)
     }
 
     private fun decode(data: ByteArray, source: Camera) {
