@@ -57,6 +57,15 @@ fun Context.installApk(file: File) {
     )
 }
 
+fun Context.shareFile(file: File) {
+    val uri = contentUri(file) ?: return
+    val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
+    val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = ClipData.newRawUri(file.name, uri)
+    launchSafely(Intent.createChooser(send, file.name))
+}
+
 fun Context.openWithOtherApp(file: File) {
     val uri = contentUri(file) ?: return
     val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"

@@ -7,6 +7,7 @@ package org.shopdeck.ui
 import android.app.Application
 import android.content.Context
 import android.os.Environment
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ sealed interface Screen {
     data object Storage : Screen
     data class Folder(val dir: File) : Screen
     data object Recent : Screen
+    data object Media : Screen
     data class Viewer(val file: File) : Screen
     data object Vault : Screen
     data object WifiDrop : Screen
@@ -47,6 +49,7 @@ data class PendingTransfer(val sources: List<File>, val mode: TransferMode)
 
 enum class Feature(val label: String) {
     RECENT("Recent Reports"),
+    MEDIA("Media Browser"),
     VAULT("APK Vault"),
     WIFI_DROP("Wi-Fi Drop"),
     RECEIVE("Scan to Receive"),
@@ -69,6 +72,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     var pending by mutableStateOf<PendingTransfer?>(null)
+
+    // Kept here so the Media Browser is unchanged after viewing a file.
+    var media by mutableStateOf<List<MediaItem>?>(null)
+    var mediaFilter by mutableStateOf(MediaFilter.ALL)
+    val mediaGrid = LazyGridState()
 
     var features by mutableStateOf(Feature.entries.filter { prefs.getBoolean(it.name, true) }.toSet())
         private set

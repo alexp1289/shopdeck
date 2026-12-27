@@ -41,7 +41,7 @@ import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.shopdeck.data.PinnedFolder
-import org.shopdeck.storage.FileScanner
+import org.shopdeck.storage.MediaKind
 import org.shopdeck.storage.Restricted
 import org.shopdeck.storage.TransferMode
 import org.shopdeck.system.installApk
@@ -113,7 +113,7 @@ fun FolderScreen(model: AppViewModel, dir: File) {
     fun openFile(file: File) {
         val extension = file.extension.lowercase()
         when {
-            extension in FileScanner.REPORT_EXTENSIONS -> model.open(Screen.Viewer(file))
+            MediaKind.of(file) != null -> model.open(Screen.Viewer(file))
             extension == "apk" -> context.installApk(file)
             extension == "json" && file.name.startsWith("shopdeck-pins") -> restoring = file
             else -> context.openWithOtherApp(file)
@@ -266,7 +266,7 @@ fun createFolder(parent: File, rawName: String): File? {
 }
 
 @Composable
-private fun SelectionBar(
+fun SelectionBar(
     model: AppViewModel,
     count: Int,
     allSelected: Boolean,

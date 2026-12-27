@@ -10,7 +10,9 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 - File explorer for internal storage, SD cards and USB OTG drives/readers; multi-select Copy/Move with conflict prompts and verification
 - SD Card shortcut on the home screen and top bar, and one-tap **Copy to SD** from a visible Selection mode
 - Material 3 teal light and dark themes (optional wallpaper colors on Android 12+)
-- Recent Reports, PDF/image viewer and printing
+- Recent Reports
+- Built-in viewers: PDF (pinch zoom, page buttons, print), images (zoom, pan, swipe through the folder) and video (MP4, MKV, 3GP, WebM)
+- Media browser: photos, screenshots, recordings and PDFs as a filterable thumbnail grid, with Selection mode and Copy to SD
 - APK Vault (install APK files, back up installed user apps)
 - Wi-Fi Drop: temporary local download page with QR code
 - Scan to Receive: scan that QR code (or type IP, port and code) and save PDFs into a pinned folder; works offline on the local network
@@ -35,6 +37,8 @@ Local storage, removable SD cards, mounted USB OTG drives/readers and Local Wi-F
 ## Known limits
 
 - The SD card shortcut identifies the card by the name Android gives it; volumes named "USB" are ignored.
+- Video codecs depend on the device; some MKV files or HEVC recordings may not play.
+- The Media browser scans DCIM, Pictures, Movies, Screenshots, ScreenRecord(s), Download, Documents and pinned folders, up to 5 levels deep and the newest 2000 files.
 - `Android/data` and `Android/obb` are blocked by Android 11+. ShopDeck shows "Restricted by Android OS".
 - Android 10 does not allow writing to a removable SD card by file path, so SD cards are read-only there.
 - Printing needs a print service on the device (normally AOSP's *Default Print Service*, which supports IPP over Wi-Fi). If the manufacturer removed it, no printers will appear.

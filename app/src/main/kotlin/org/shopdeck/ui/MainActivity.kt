@@ -85,7 +85,8 @@ class MainActivity : ComponentActivity() {
                                 Screen.Storage -> StorageScreen(model)
                                 is Screen.Folder -> key(screen.dir) { FolderScreen(model, screen.dir) }
                                 Screen.Recent -> RecentScreen(model)
-                                is Screen.Viewer -> ViewerScreen(model, screen.file)
+                                Screen.Media -> MediaScreen(model)
+                                is Screen.Viewer -> key(screen.file) { ViewerScreen(model, screen.file) }
                                 Screen.Vault -> VaultScreen(model)
                                 Screen.WifiDrop -> WifiDropScreen(model)
                                 Screen.Receive -> ReceiveScreen(model)

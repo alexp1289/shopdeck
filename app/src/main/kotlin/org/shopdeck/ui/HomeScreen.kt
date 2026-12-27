@@ -55,6 +55,7 @@ fun HomeScreen(model: AppViewModel) {
             ) { model.openSdCard() }
             BigButton("Browse files") { model.open(Screen.Storage) }
             if (Feature.RECENT in model.features) BigButton("Recent reports") { model.open(Screen.Recent) }
+            if (Feature.MEDIA in model.features) BigButton("Media") { model.open(Screen.Media) }
             if (Feature.VAULT in model.features) BigButton("APK Vault") { model.open(Screen.Vault) }
             if (Feature.WIFI_DROP in model.features) BigButton("Wi-Fi Drop") { model.open(Screen.WifiDrop) }
             if (Feature.RECEIVE in model.features) BigButton("Scan to Receive") { model.open(Screen.Receive) }
