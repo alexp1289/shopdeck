@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,7 +92,9 @@ private fun list(dir: File): Listing {
 @Composable
 fun FolderScreen(model: AppViewModel, dir: File) {
     val context = LocalContext.current
+    var selecting by remember(dir) { mutableStateOf(false) }
     var selected by remember(dir) { mutableStateOf(emptySet<File>()) }
+    var pickingSd by remember(dir) { mutableStateOf(false) }
     var creating by remember(dir) { mutableStateOf(false) }
     var restoring by remember(dir) { mutableStateOf<File?>(null) }
     val listing by produceState<Listing>(Listing.Loading, dir, model.refreshKey) {
@@ -109,17 +115,30 @@ fun FolderScreen(model: AppViewModel, dir: File) {
         }
     }
 
+    fun stopSelecting() {
+        selecting = false
+        selected = emptySet()
+    }
+    BackHandler(enabled = selecting) { stopSelecting() }
+    // Restricted folders cannot be selected.
+    val selectable = (listing as? Listing.Ready)?.entries.orEmpty()
+        .filterNot { it.isFolder && org.shopdeck.storage.Restricted.isRestricted(it.file) }
+        .map { it.file }
+    fun toggle(file: File) {
+        selected = if (file in selected) selected - file else selected + file
+    }
+
     Column {
-        TopBar(model.volumeOf(dir)?.takeIf { it.root == dir }?.label ?: dir.name, model)
+        TopBar(
+            model.volumeOf(dir)?.takeIf { it.root == dir }?.label ?: dir.name,
+            model,
+            onBack = { if (selecting) stopSelecting() else model.back() },
+        )
         ButtonBar {
             BigButton("Pin This Folder", enabled = listing is Listing.Ready) { model.pinFolder(dir) }
             BigButton("New folder", enabled = writable, outlined = true) { creating = true }
-            val ready = listing as? Listing.Ready
-            if (ready != null && ready.entries.isNotEmpty()) {
-                val all = ready.entries.map { it.file }.toSet()
-                BigButton(if (selected == all) "Clear" else "Select all", outlined = true) {
-                    selected = if (selected == all) emptySet() else all
-                }
+            if (pending == null) {
+                ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
             }
         }
 
@@ -149,10 +168,18 @@ fun FolderScreen(model: AppViewModel, dir: File) {
                                 },
                                 isFolder = entry.isFolder,
                                 checked = file in selected,
-                                onCheck = if (restricted) null else { on ->
-                                    selected = if (on) selected + file else selected - file
+                                onCheck = if (selecting && !restricted) {
+                                    { toggle(file) }
+                                } else {
+                                    null
                                 },
-                            ) { if (entry.isFolder) model.open(Screen.Folder(file)) else openFile(file) }
+                            ) {
+                                when {
+                                    selecting -> if (!restricted) toggle(file)
+                                    entry.isFolder -> model.open(Screen.Folder(file))
+                                    else -> openFile(file)
+                                }
+                            }
                         }
                     }
                 }
@@ -165,30 +192,40 @@ fun FolderScreen(model: AppViewModel, dir: File) {
                 BigButton("$verb ${pending.sources.size} item(s) here", enabled = writable) { model.paste(dir) }
                 BigButton("Cancel", outlined = true) { model.pending = null }
             }
-        } else if (selected.isNotEmpty()) {
-            ButtonBar {
-                fun begin(mode: TransferMode) {
+        } else if (selecting) {
+            SelectionBar(
+                model = model,
+                count = selected.size,
+                allSelected = selectable.isNotEmpty() && selected.containsAll(selectable),
+                canSelect = selectable.isNotEmpty(),
+                canMove = writable,
+                hasFiles = selected.any { it.isFile },
+                onSelectAll = { selected = selectable.toSet() },
+                onDeselectAll = { selected = emptySet() },
+                onDone = { stopSelecting() },
+                onCopyToSd = { pickingSd = true },
+                onTransfer = { mode ->
                     model.pending = PendingTransfer(selected.toList(), mode)
-                    selected = emptySet()
+                    stopSelecting()
                     model.open(Screen.Storage)
-                }
-                BigButton("Copy ${selected.size}…") { begin(TransferMode.COPY) }
-                BigButton("Move…", enabled = writable) { begin(TransferMode.MOVE) }
-                if (Feature.WIFI_DROP in model.features) {
-                    BigButton("Wi-Fi Drop", enabled = selected.any { it.isFile }, outlined = true) {
-                        model.chooseShare(selected.toList())
-                    }
-                }
+                },
+                onShare = { model.chooseShare(selected.toList()) },
+            )
+        }
+    }
+
+    if (pickingSd) {
+        SdPickerSheet(model, selected.size, onDismiss = { pickingSd = false }) { destination ->
+            if (model.startTransfer(selected.toList(), destination, TransferMode.COPY)) {
+                pickingSd = false
+                stopSelecting()
             }
         }
     }
 
     if (creating) {
-        TextDialog("New folder", "", "Folder name", onDismiss = { creating = false }) { raw ->
-            val name = raw.trim()
-            val ok = name.isNotEmpty() && '/' !in name && name != "." && name != ".." &&
-                File(dir, name).mkdir()
-            if (ok) model.refresh() else context.toast("Could not create that folder")
+        TextDialog("New folder", "", "Folder name", onDismiss = { creating = false }) { name ->
+            if (createFolder(dir, name) != null) model.refresh() else context.toast("Could not create that folder")
             creating = false
         }
     }
@@ -214,10 +251,64 @@ fun FolderScreen(model: AppViewModel, dir: File) {
     }
 }
 
+/** Creates a direct child folder; null if the name is unusable or creation fails. */
+fun createFolder(parent: File, rawName: String): File? {
+    val name = rawName.trim()
+    if (name.isEmpty() || '/' in name || name == "." || name == "..") return null
+    return File(parent, name).takeIf { it.mkdir() }
+}
+
 @Composable
-private fun Notice(title: String, detail: String) {
+private fun SelectionBar(
+    model: AppViewModel,
+    count: Int,
+    allSelected: Boolean,
+    canSelect: Boolean,
+    canMove: Boolean,
+    hasFiles: Boolean,
+    onSelectAll: () -> Unit,
+    onDeselectAll: () -> Unit,
+    onDone: () -> Unit,
+    onCopyToSd: () -> Unit,
+    onTransfer: (TransferMode) -> Unit,
+    onShare: () -> Unit,
+) {
+    val card = model.sdCard
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        // Scrolls if the buttons wrap to more rows than a small screen can show.
+        Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+            Text(
+                "$count selected",
+                Modifier.padding(start = 16.dp, top = 8.dp),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            ButtonBar {
+                BigButton(
+                    when {
+                        card == null -> "No SD card"
+                        !card.writable -> "SD is read-only"
+                        else -> "Copy to SD"
+                    },
+                    enabled = count > 0 && card?.writable == true,
+                    onClick = onCopyToSd,
+                )
+                BigButton("Select All", enabled = canSelect && !allSelected, outlined = true, onClick = onSelectAll)
+                BigButton("Deselect All", enabled = count > 0, outlined = true, onClick = onDeselectAll)
+                BigButton("Copy…", enabled = count > 0, outlined = true) { onTransfer(TransferMode.COPY) }
+                BigButton("Move…", enabled = count > 0 && canMove, outlined = true) { onTransfer(TransferMode.MOVE) }
+                if (Feature.WIFI_DROP in model.features) {
+                    BigButton("Wi-Fi Drop", enabled = hasFiles, outlined = true, onClick = onShare)
+                }
+                BigButton("Done", outlined = true, onClick = onDone)
+            }
+        }
+    }
+}
+
+@Composable
+fun Notice(title: String, detail: String) {
     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = Amber)
+        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
         Text(detail)
     }
 }

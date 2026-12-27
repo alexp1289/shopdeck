@@ -5,6 +5,7 @@
 package org.shopdeck.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,8 +21,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -50,7 +52,14 @@ fun HomeScreen(model: AppViewModel) {
     var renaming by remember { mutableStateOf<PinnedFolder?>(null) }
 
     Column {
+        TopBar("ShopDeck", model)
         ButtonBar {
+            val card = model.sdCard
+            val free = remember(card, model.refreshKey) { card?.root?.usableSpace ?: 0L }
+            BigButton(
+                if (card != null) "SD Card  •  ${formatSize(free)} free" else "No SD card",
+                enabled = card != null,
+            ) { model.openSdCard() }
             BigButton("Browse files") { model.open(Screen.Storage) }
             if (Feature.RECENT in model.features) BigButton("Recent reports") { model.open(Screen.Recent) }
             if (Feature.VAULT in model.features) BigButton("APK Vault") { model.open(Screen.Vault) }
@@ -87,7 +96,10 @@ fun HomeScreen(model: AppViewModel) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                             ) {
-                                FolderGlyph(Modifier.size(52.dp), if (available) Amber else MaterialTheme.colorScheme.outline)
+                                FolderGlyph(
+                                    Modifier.size(52.dp),
+                                    if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                )
                                 Column {
                                     Text(
                                         pin.displayName,
@@ -114,16 +126,18 @@ fun HomeScreen(model: AppViewModel) {
         }
 
         if (Feature.BENCH_BAR in model.features) {
-            ButtonBar {
-                BigButton("Wi-Fi", outlined = true) { context.openWifiSettings() }
-                BigButton("Bluetooth", outlined = true) { context.openBluetoothSettings() }
-                BigButton("App info", outlined = true) { context.openAppInfo() }
-                FilterChip(
-                    selected = model.keepAwake,
-                    onClick = { model.updateKeepAwake(!model.keepAwake) },
-                    label = { Text(if (model.keepAwake) "Screen stays awake" else "Keep screen awake") },
-                    modifier = Modifier.heightIn(min = 64.dp),
-                )
+            BottomAppBar {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val chip = Modifier.heightIn(min = 56.dp)
+                    AssistChip({ context.openWifiSettings() }, { Text("Wi-Fi") }, chip)
+                    AssistChip({ context.openBluetoothSettings() }, { Text("Bluetooth") }, chip)
+                    AssistChip({ context.openAppInfo() }, { Text("App info") }, chip)
+                    ToggleChip("Keep screen awake", model.keepAwake) { model.updateKeepAwake(it) }
+                }
             }
         }
     }

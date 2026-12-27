@@ -24,6 +24,7 @@ import org.shopdeck.storage.TransferMode
 import org.shopdeck.storage.Verify
 import org.shopdeck.storage.Volume
 import org.shopdeck.storage.Volumes
+import org.shopdeck.storage.pickSdCard
 import org.shopdeck.system.toast
 import org.shopdeck.wifi.DropServer
 import org.shopdeck.wifi.localWifiAddress
@@ -74,6 +75,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var verifyChecksum by mutableStateOf(prefs.getBoolean("verifyChecksum", true))
         private set
 
+    var themeMode by mutableStateOf(
+        ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.SYSTEM,
+    )
+        private set
+    var dynamicColor by mutableStateOf(prefs.getBoolean("dynamicColor", false))
+        private set
+
     var shareFiles by mutableStateOf<List<File>>(emptyList())
         private set
     var dropUrl by mutableStateOf<String?>(null)
@@ -81,6 +89,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var server: DropServer? = null
 
     val volumeRoots: Map<String, File> get() = volumes.associate { it.id to it.root }
+
+    /** The mounted microSD card, or null. */
+    val sdCard: Volume? get() = pickSdCard(volumes, { it.removable }, { it.label })
+
+    fun openSdCard() {
+        val root = sdCard?.root ?: return
+        if (screen != Screen.Folder(root)) open(Screen.Folder(root))
+    }
+
+    fun updateThemeMode(mode: ThemeMode) {
+        prefs.edit().putString("theme", mode.name).apply()
+        themeMode = mode
+    }
+
+    fun updateDynamicColor(on: Boolean) {
+        prefs.edit().putBoolean("dynamicColor", on).apply()
+        dynamicColor = on
+    }
 
     fun open(screen: Screen) {
         stack.add(screen)
@@ -130,14 +156,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         getApplication<Application>().toast(message)
     }
 
+    /** @return false if another transfer is still running. */
+    fun startTransfer(sources: List<File>, destination: File, mode: TransferMode): Boolean {
+        val verify = if (verifyChecksum) Verify.SHA256 else Verify.SIZE
+        val started = TransferManager.start(getApplication(), sources, destination, mode, verify)
+        if (!started) getApplication<Application>().toast("A transfer is already running")
+        return started
+    }
+
     fun paste(destination: File) {
         val job = pending ?: return
-        val verify = if (verifyChecksum) Verify.SHA256 else Verify.SIZE
-        if (TransferManager.start(getApplication(), job.sources, destination, job.mode, verify)) {
-            pending = null
-        } else {
-            getApplication<Application>().toast("A transfer is already running")
-        }
+        if (startTransfer(job.sources, destination, job.mode)) pending = null
     }
 
     // ---- Pin backup ----

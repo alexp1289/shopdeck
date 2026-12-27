@@ -8,6 +8,8 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 
 - Home screen of large pinned-folder buttons with aliases, reordering, and JSON backup/restore
 - File explorer for internal storage and SD cards; multi-select Copy/Move with conflict prompts and verification
+- SD Card shortcut on the home screen and top bar, and one-tap **Copy to SD** from a visible Selection mode
+- Material 3 high-contrast light and dark themes (optional wallpaper colors on Android 12+)
 - Recent Reports, PDF/image viewer and printing
 - APK Vault (install APK files, back up installed user apps)
 - Quick Bench Bar (Wi-Fi, Bluetooth, App info, keep screen awake)
@@ -28,6 +30,7 @@ Without adb, copy the APK to the device and open it from a file manager, allowin
 
 ## Known limits
 
+- The SD card shortcut identifies the card by the name Android gives it; volumes named "USB" are ignored.
 - `Android/data` and `Android/obb` are blocked by Android 11+. ShopDeck shows "Restricted by Android OS".
 - Android 10 does not allow writing to a removable SD card by file path, so SD cards are read-only there.
 - Printing needs a print service on the device (normally AOSP's *Default Print Service*, which supports IPP over Wi-Fi). If the manufacturer removed it, no printers will appear.

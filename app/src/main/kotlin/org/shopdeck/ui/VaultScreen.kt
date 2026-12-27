@@ -93,7 +93,7 @@ fun VaultScreen(model: AppViewModel) {
                 BigButton("Back up all", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
             }
         }
-        busy?.let { Text(it, Modifier.padding(12.dp), color = Amber) }
+        busy?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary) }
 
         if (showInstalled) {
             val list = apps

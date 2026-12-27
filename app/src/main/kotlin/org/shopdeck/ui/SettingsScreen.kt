@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,15 +27,26 @@ fun SettingsScreen(model: AppViewModel) {
     Column {
         TopBar("Settings", model)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Text("Features", style = MaterialTheme.typography.titleLarge, color = Amber)
+            Text("Features", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
             Feature.entries.forEach { feature ->
                 Toggle(feature.label, feature in model.features) { model.setFeature(feature, it) }
             }
-            Text("Transfers", style = MaterialTheme.typography.titleLarge, color = Amber)
+            Text("Appearance", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            ButtonBar {
+                ThemeMode.entries.forEach { mode ->
+                    ToggleChip(mode.label, model.themeMode == mode) { model.updateThemeMode(mode) }
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Toggle("Use wallpaper colors (lower contrast)", model.dynamicColor) {
+                    model.updateDynamicColor(it)
+                }
+            }
+            Text("Transfers", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
             Toggle("Verify with SHA-256 checksum (size is always checked)", model.verifyChecksum) {
                 model.updateVerifyChecksum(it)
             }
-            Text("Pinned folder backup", style = MaterialTheme.typography.titleLarge, color = Amber)
+            Text("Pinned folder backup", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
             Text("Backups are saved in ${model.backupDir.path}. Tap a backup file in the browser to restore it.")
             ButtonBar {
                 BigButton("Back up pins") { model.backupPins() }

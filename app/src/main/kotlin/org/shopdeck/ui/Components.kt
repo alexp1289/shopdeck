@@ -18,6 +18,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -25,8 +35,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,40 +46,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.util.Locale
 import org.shopdeck.storage.Decision
 import org.shopdeck.storage.Resolution
 import org.shopdeck.storage.TransferManager
 import org.shopdeck.storage.TransferState
-
-val Amber = Color(0xFFFFC400)
-
-@Composable
-fun ShopDeckTheme(content: @Composable () -> Unit) {
-    val colors = darkColorScheme(
-        primary = Amber,
-        onPrimary = Color.Black,
-        background = Color.Black,
-        onBackground = Color.White,
-        surface = Color.Black,
-        onSurface = Color.White,
-        surfaceVariant = Color(0xFF222222),
-        onSurfaceVariant = Color(0xFFE0E0E0),
-        outline = Color(0xFFAAAAAA),
-    )
-    val typography = Typography(
-        bodyLarge = TextStyle(fontSize = 19.sp),
-        bodyMedium = TextStyle(fontSize = 16.sp),
-        labelLarge = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-        titleLarge = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold),
-    )
-    MaterialTheme(colorScheme = colors, typography = typography, content = content)
-}
 
 /** Glove-sized button: at least 64dp tall. */
 @Composable
@@ -101,27 +82,60 @@ fun ButtonBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** Material 3 top bar with the persistent SD card shortcut. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopBar(title: String, model: AppViewModel) {
-    Row(
-        Modifier.fillMaxWidth().padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BigButton("Back", outlined = true) { model.back() }
-        Text(
-            title,
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        BigButton("Home", outlined = true) { model.home() }
-    }
+fun TopBar(title: String, model: AppViewModel, onBack: () -> Unit = { model.back() }) {
+    TopAppBar(
+        title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = {
+            if (model.canGoBack) {
+                IconButton(onBack, Modifier.size(56.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                }
+            }
+        },
+        actions = {
+            SdCardChip(model)
+            if (model.canGoBack) {
+                IconButton({ model.home() }, Modifier.size(56.dp)) { Icon(Icons.Filled.Home, "Home") }
+            }
+        },
+    )
+}
+
+/** Disabled and labelled "No SD card" when none is mounted. */
+@Composable
+fun SdCardChip(model: AppViewModel) {
+    val card = model.sdCard
+    AssistChip(
+        onClick = { model.openSdCard() },
+        label = { Text(if (card != null) "SD Card" else "No SD card") },
+        enabled = card != null,
+        modifier = Modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp),
+    )
 }
 
 @Composable
-fun FolderGlyph(modifier: Modifier = Modifier.size(40.dp), color: Color = Amber) {
+fun ToggleChip(label: String, selected: Boolean, onChange: (Boolean) -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = { onChange(!selected) },
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Filled.Check, null) }
+        } else {
+            null
+        },
+        modifier = Modifier.heightIn(min = 56.dp),
+    )
+}
+
+@Composable
+fun FolderGlyph(
+    modifier: Modifier = Modifier.size(40.dp),
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
     Canvas(modifier) {
         val radius = CornerRadius(size.width * 0.08f)
         drawRoundRect(color, Offset(0f, size.height * 0.12f), Size(size.width * 0.45f, size.height * 0.3f), radius)
