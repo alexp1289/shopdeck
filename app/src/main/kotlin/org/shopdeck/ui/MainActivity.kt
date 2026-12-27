@@ -46,7 +46,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             ShopDeckTheme(model.themeMode, model.dynamicColor) {
                 val background = MaterialTheme.colorScheme.surface
-                LaunchedEffect(background) {
+                LaunchedEffect(background, model.fullBleed) {
+                    // The scanner colours the bars itself; this puts them back when it closes.
+                    if (model.fullBleed) return@LaunchedEffect
                     window.statusBarColor = background.toArgb()
                     window.navigationBarColor = background.toArgb()
                     val light = background.luminance() > 0.5f
@@ -77,7 +79,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.safeDrawingPadding()) {
+                    Column(if (model.fullBleed) Modifier else Modifier.safeDrawingPadding()) {
                         if (!model.hasAccess) {
                             PermissionScreen(model)
                         } else {

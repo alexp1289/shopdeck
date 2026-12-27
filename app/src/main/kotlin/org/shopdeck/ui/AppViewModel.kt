@@ -93,6 +93,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** True while the camera viewfinder is in front of the user. */
     var scannerActive by mutableStateOf(false)
 
+    /** True while a screen draws under the system bars and handles the insets itself. */
+    var fullBleed by mutableStateOf(false)
+
     val receiver = Receiver(app, viewModelScope, onSaved = { refreshKey++ })
 
     val volumeRoots: Map<String, File> get() = volumes.associate { it.id to it.root }
