@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import java.net.URI
 
 private fun qrCode(text: String, size: Int = 512): Bitmap {
     val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
@@ -44,6 +45,9 @@ fun WifiDropScreen(model: AppViewModel) {
             val url = model.dropUrl
             if (files.isEmpty()) {
                 Text("Select files in the file browser or Recent reports, then tap \"Wi-Fi Drop\".")
+                if (Feature.RECEIVE in model.features) {
+                    BigButton("Scan to Receive", outlined = true) { model.open(Screen.Receive) }
+                }
                 return@Column
             }
             if (url == null) {
@@ -53,6 +57,8 @@ fun WifiDropScreen(model: AppViewModel) {
                 val code = remember(url) { qrCode(url).asImageBitmap() }
                 Image(code, "QR code for the download page", Modifier.size(280.dp))
                 Text(url, style = MaterialTheme.typography.titleLarge)
+                val parsed = remember(url) { URI(url) }
+                Text("To type it in: IP ${parsed.host}   Port ${parsed.port}   Code ${parsed.path.trim('/')}")
                 BigButton("Stop") { model.stopDrop() }
                 Text(
                     "Anyone on this network who has the link can download these files, unencrypted. " +

@@ -28,8 +28,6 @@ fun Context.launchSafely(intent: Intent) {
     }
 }
 
-fun Context.openWifiSettings() = launchSafely(Intent(Settings.ACTION_WIFI_SETTINGS))
-fun Context.openBluetoothSettings() = launchSafely(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
 fun Context.openPrintSettings() = launchSafely(Intent(Settings.ACTION_PRINT_SETTINGS))
 fun Context.openAppInfo(packageName: String = this.packageName) = launchSafely(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
@@ -57,6 +55,15 @@ fun Context.installApk(file: File) {
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
     )
+}
+
+fun Context.shareFile(file: File) {
+    val uri = contentUri(file) ?: return
+    val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"
+    val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = ClipData.newRawUri(file.name, uri)
+    launchSafely(Intent.createChooser(send, file.name))
 }
 
 fun Context.openWithOtherApp(file: File) {

@@ -8,8 +8,7 @@ import java.io.File
 import java.nio.file.Files
 
 object FileScanner {
-    val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")
-    val REPORT_EXTENSIONS = IMAGE_EXTENSIONS + "pdf"
+    val REPORT_EXTENSIONS = MediaKind.PHOTO.extensions + MediaKind.PDF.extensions
 
     /**
      * Bounded recursive search, newest first. Skips hidden entries, links, restricted folders and
@@ -20,10 +19,11 @@ object FileScanner {
         extensions: Set<String>,
         limit: Int = 200,
         maxDepth: Int = 5,
+        maxEntries: Int = 20_000,
         isRestricted: (File) -> Boolean = { Restricted.isRestricted(it) },
     ): List<File> {
         val found = HashMap<String, File>()
-        var budget = 20_000 // directory entries, so a pinned volume root cannot stall the UI
+        var budget = maxEntries // directory entries, so a pinned volume root cannot stall the UI
 
         fun visit(dir: File, depth: Int) {
             if (depth > maxDepth || isRestricted(dir)) return
@@ -38,6 +38,10 @@ object FileScanner {
             }
         }
         roots.forEach { visit(it, 0) }
-        return found.values.sortedByDescending { it.lastModified() }.take(limit)
+        // Read each timestamp once; a stat per comparison is slow on SD cards.
+        return found.values.map { it to it.lastModified() }
+            .sortedByDescending { it.second }
+            .take(limit)
+            .map { it.first }
     }
 }

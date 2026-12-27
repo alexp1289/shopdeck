@@ -55,7 +55,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val transfer by TransferManager.state.collectAsState()
-                val awake = model.keepAwake || transfer?.let { it.report == null } == true
+                // The screen stays on only while a transfer or download is running.
+                val awake = model.receiver.busy != null || transfer?.let { it.report == null } == true
                 LaunchedEffect(awake) {
                     if (awake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -84,9 +85,11 @@ class MainActivity : ComponentActivity() {
                                 Screen.Storage -> StorageScreen(model)
                                 is Screen.Folder -> key(screen.dir) { FolderScreen(model, screen.dir) }
                                 Screen.Recent -> RecentScreen(model)
-                                is Screen.Viewer -> ViewerScreen(model, screen.file)
+                                Screen.Media -> MediaScreen(model)
+                                is Screen.Viewer -> key(screen.file) { ViewerScreen(model, screen.file) }
                                 Screen.Vault -> VaultScreen(model)
                                 Screen.WifiDrop -> WifiDropScreen(model)
+                                Screen.Receive -> ReceiveScreen(model)
                                 Screen.Settings -> SettingsScreen(model)
                             }
                         }

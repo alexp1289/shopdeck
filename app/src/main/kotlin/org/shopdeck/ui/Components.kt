@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -64,7 +63,7 @@ fun BigButton(
     onClick: () -> Unit,
 ) {
     val sized = modifier.heightIn(min = 64.dp).widthIn(min = 72.dp)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = MaterialTheme.shapes.medium
     if (outlined) {
         OutlinedButton(onClick, sized, enabled, shape) { Text(text) }
     } else {
@@ -85,7 +84,13 @@ fun ButtonBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 /** Material 3 top bar with the persistent SD card shortcut. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TopBar(title: String, model: AppViewModel, onBack: () -> Unit = { model.back() }) {
+fun TopBar(
+    title: String,
+    model: AppViewModel,
+    onBack: () -> Unit = { model.back() },
+    /** Extra buttons at the far right. */
+    actions: @Composable () -> Unit = {},
+) {
     TopAppBar(
         title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
@@ -100,6 +105,7 @@ fun TopBar(title: String, model: AppViewModel, onBack: () -> Unit = { model.back
             if (model.canGoBack) {
                 IconButton({ model.home() }, Modifier.size(56.dp)) { Icon(Icons.Filled.Home, "Home") }
             }
+            actions()
         },
     )
 }

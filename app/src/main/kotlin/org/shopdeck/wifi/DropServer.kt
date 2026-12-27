@@ -31,7 +31,8 @@ class DropServer(
     private val idleTimeoutMillis: Long = 10 * 60_000L,
     private val onStopped: () -> Unit = {},
 ) {
-    val token: String = ByteArray(8).also { SecureRandom().nextBytes(it) }
+    /** Short enough to type by hand on the receiving device. */
+    val token: String = ByteArray(4).also { SecureRandom().nextBytes(it) }
         .joinToString("") { "%02x".format(it) }
 
     private val stopped = AtomicBoolean(false)

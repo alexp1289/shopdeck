@@ -9,11 +9,13 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 - Home screen of large pinned-folder buttons with aliases, reordering, and JSON backup/restore
 - File explorer for internal storage, SD cards and USB OTG drives/readers; multi-select Copy/Move with conflict prompts and verification
 - SD Card shortcut on the home screen and top bar, and one-tap **Copy to SD** from a visible Selection mode
-- Material 3 high-contrast light and dark themes (optional wallpaper colors on Android 12+)
-- Recent Reports, PDF/image viewer and printing
+- Material 3 teal light and dark themes (optional wallpaper colors on Android 12+)
+- Recent Reports
+- Built-in viewers: PDF (pinch zoom, page buttons, print), images (zoom, pan, swipe through the folder) and video (MP4, MKV, 3GP, WebM)
+- Media browser: photos, screenshots, recordings and PDFs as a filterable thumbnail grid, with Selection mode and Copy to SD
 - APK Vault (install APK files, back up installed user apps)
-- Quick Bench Bar (Wi-Fi, Bluetooth, App info, keep screen awake)
 - Wi-Fi Drop: temporary local download page with QR code
+- Scan to Receive: point the camera at that QR code (tap to refocus) and save PDFs into a pinned folder; typing the IP, port and code is under Advanced
 
 Optional features can be switched off in Settings.
 
@@ -35,12 +37,15 @@ Local storage, removable SD cards, mounted USB OTG drives/readers and Local Wi-F
 ## Known limits
 
 - The SD card shortcut identifies the card by the name Android gives it; volumes named "USB" are ignored.
+- Video codecs depend on the device; some MKV files or HEVC recordings may not play.
+- The Media browser scans DCIM, Pictures, Movies, Screenshots, ScreenRecord(s), Download, Documents and pinned folders, up to 5 levels deep and the newest 2000 files.
 - `Android/data` and `Android/obb` are blocked by Android 11+. ShopDeck shows "Restricted by Android OS".
 - Android 10 does not allow writing to a removable SD card by file path, so SD cards are read-only there.
 - Printing needs a print service on the device (normally AOSP's *Default Print Service*, which supports IPP over Wi-Fi). If the manufacturer removed it, no printers will appear.
 - Verification reads the copy back through the operating system, which may answer from its cache. It catches truncated and failed writes, not every SD card fault. Re-insert the card and check important files before deleting anything.
 - Split APKs are backed up as a folder of files and need `adb install-multiple` or a split-capable installer to restore. Backups do not include app data.
 - Wi-Fi Drop is unencrypted HTTP. Use it only on networks you trust.
+- Scan to Receive saves PDFs only, from `http://` links with a private IPv4 address. Android's cleartext setting cannot be limited to address ranges, so the app enforces this itself.
 
 ## License
 
