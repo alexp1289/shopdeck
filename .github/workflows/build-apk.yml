@@ -24,8 +24,12 @@ jobs:
 
       - run: ./gradlew assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v7
+      - name: Copy APK to a clean root filename
+        run: cp app/build/outputs/apk/debug/app-debug.apk ShopDeck-debug.apk
+
+      # GitHub still zips artifact downloads by default; the zip holds only ShopDeck-debug.apk.
+      - uses: actions/upload-artifact@v4
         with:
-          name: shopdeck-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: ShopDeck-apk
+          path: ShopDeck-debug.apk
           if-no-files-found: error
