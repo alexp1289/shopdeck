@@ -101,7 +101,13 @@ fun ReceiveScreen(model: AppViewModel) {
                             style = MaterialTheme.typography.titleLarge,
                             textAlign = TextAlign.Center,
                         )
-                        Viewfinder(onText = { receiver.scanned(it) }, onError = { cameraFailed = true })
+                        Viewfinder(
+                            onText = {
+                                receiver.scanned(it)
+                                receiver.link != null // set only for a valid transfer link
+                            },
+                            onError = { cameraFailed = true },
+                        )
                         Text("Blurry? Tap the picture to focus.", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -160,7 +166,7 @@ fun ReceiveScreen(model: AppViewModel) {
 
 /** Live camera picture, kept in its true proportions. */
 @Composable
-private fun Viewfinder(onText: (String) -> Unit, onError: () -> Unit) {
+private fun Viewfinder(onText: (String) -> Boolean, onError: () -> Unit) {
     var ratio by remember { mutableStateOf(4f / 3f) }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val width = min(maxWidth, 420.dp * ratio)
