@@ -9,9 +9,12 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -19,18 +22,24 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.viewinterop.AndroidView
+import org.shopdeck.scan.QrCameraView
 import org.shopdeck.storage.Restricted
 import org.shopdeck.system.openAppInfo
 
@@ -40,31 +49,21 @@ fun ReceiveScreen(model: AppViewModel) {
     val receiver = model.receiver
     val pins by model.pins.pins.collectAsState()
     var chosenPin by rememberSaveable { mutableStateOf<String?>(null) }
-    var denied by rememberSaveable { mutableStateOf(false) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    // Re-read on refreshKey: the permission may have been granted in Settings.
+    val granted = remember(model.refreshKey) {
+        context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    }
+    var allowed by remember(granted) { mutableStateOf(granted) }
+    var cameraFailed by remember { mutableStateOf(false) }
 
-    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
-        val text = result.contents
-        if (text != null) {
-            receiver.scanned(text)
-        } else if (result.originalIntent?.hasExtra("MISSING_CAMERA_PERMISSION") == true) {
-            receiver.report("Camera permission is missing. Type the address below instead.")
-        }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        allowed = it
     }
-    fun launchScanner() {
-        runCatching {
-            scanner.launch(
-                ScanOptions()
-                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                    .setPrompt("Point at the Wi-Fi Drop QR code")
-                    .setBeepEnabled(false)
-                    .setOrientationLocked(false),
-            )
-        }.onFailure { receiver.report("The camera could not be opened. Type the address below instead.") }
-    }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        denied = !granted
-        if (granted) launchScanner()
-        else receiver.report("Camera permission was not granted. Type the address below instead.")
+    // Ask as soon as the screen is opened, since scanning is what it is for.
+    LaunchedEffect(Unit) {
+        if (hasCamera && !granted) permission.launch(Manifest.permission.CAMERA)
     }
 
     // Pinned folders that can be written to right now.
@@ -81,24 +80,38 @@ fun ReceiveScreen(model: AppViewModel) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BigButton("Scan QR code", enabled = receiver.busy == null) {
+            // The viewfinder is shown until a transfer code has been read.
+            if (receiver.link == null) {
                 when {
-                    !context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) ->
-                        receiver.report("This device has no camera. Type the address below instead.")
-                    context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED ->
-                        launchScanner()
-                    else -> permission.launch(Manifest.permission.CAMERA)
+                    !hasCamera -> Text("This device has no camera. Use Advanced below.")
+                    !allowed -> {
+                        Text("ShopDeck needs the camera to scan the QR code.")
+                        BigButton("Allow camera") { permission.launch(Manifest.permission.CAMERA) }
+                        BigButton("App info", outlined = true) { context.openAppInfo() }
+                    }
+                    cameraFailed -> {
+                        Text("The camera could not be opened. Close other camera apps and try again.")
+                        BigButton("Try again") { cameraFailed = false }
+                    }
+                    else -> {
+                        Text(
+                            "Scan the QR code to transfer files",
+                            style = MaterialTheme.typography.titleLarge,
+                            textAlign = TextAlign.Center,
+                        )
+                        Viewfinder(onText = { receiver.scanned(it) }, onError = { cameraFailed = true })
+                        Text("Blurry? Tap the picture to focus.", style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
-            }
-            if (denied) {
-                BigButton("App info (to allow the camera)", outlined = true) { context.openAppInfo() }
             }
 
             receiver.message?.let {
                 Text(
                     it,
                     color = if (receiver.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
                 )
             }
             receiver.busy?.let {
@@ -110,7 +123,7 @@ fun ReceiveScreen(model: AppViewModel) {
             if (receiver.files.isNotEmpty()) {
                 Text("Save into", style = MaterialTheme.typography.titleLarge)
                 if (folders.isEmpty()) {
-                    Text("Pin a writable folder first: open it in Browse files and tap \"Pin This Folder\".")
+                    Text("Pin a folder first: open it in Browse files and tap \"Pin This Folder\".")
                     BigButton("Browse files", outlined = true) { model.open(Screen.Storage) }
                 } else {
                     ButtonBar {
@@ -119,7 +132,6 @@ fun ReceiveScreen(model: AppViewModel) {
                         }
                     }
                 }
-                Text("Files at ${receiver.link?.endpoint}", style = MaterialTheme.typography.titleLarge)
                 receiver.files.forEach { file ->
                     BigButton(
                         "Save ${file.name}",
@@ -128,33 +140,45 @@ fun ReceiveScreen(model: AppViewModel) {
                     ) { target?.let { receiver.save(file, it.second) } }
                 }
             }
+            if (receiver.link != null && receiver.busy == null) {
+                BigButton("Scan again", outlined = true) { receiver.cancel() }
+            }
 
-            Text("Or type the address", style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(
-                receiver.ip,
-                { receiver.ip = it },
-                Modifier.fillMaxWidth(),
-                label = { Text("IP address (or whole link)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
-            OutlinedTextField(
-                receiver.port,
-                { receiver.port = it },
-                Modifier.fillMaxWidth(),
-                label = { Text("Port") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-            OutlinedTextField(
-                receiver.code,
-                { receiver.code = it },
-                Modifier.fillMaxWidth(),
-                label = { Text("Code (shown by Wi-Fi Drop)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-            )
-            BigButton("Connect", enabled = receiver.busy == null) { receiver.connectTyped() }
+            TextButton({ advanced = !advanced }, Modifier.heightIn(min = 48.dp).padding(top = 12.dp)) {
+                Text(if (advanced) "Advanced ▴" else "Advanced ▾")
+            }
+            if (advanced) {
+                receiver.link?.let { Text("Other device: ${it.endpoint}") }
+                Field("IP address (or whole link)", receiver.ip, KeyboardType.Uri) { receiver.ip = it }
+                Field("Port", receiver.port, KeyboardType.Number) { receiver.port = it }
+                Field("Code (shown by Wi-Fi Drop)", receiver.code, KeyboardType.Ascii) { receiver.code = it }
+                BigButton("Connect", enabled = receiver.busy == null) { receiver.connectTyped() }
+            }
         }
     }
+}
+
+/** Live camera picture, kept in its true proportions. */
+@Composable
+private fun Viewfinder(onText: (String) -> Unit, onError: () -> Unit) {
+    var ratio by remember { mutableStateOf(4f / 3f) }
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val width = min(maxWidth, 420.dp * ratio)
+        AndroidView(
+            factory = { QrCameraView(it, onText, { r -> ratio = r }, onError) },
+            modifier = Modifier.size(width, width / ratio),
+        )
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, type: KeyboardType, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value,
+        onChange,
+        Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = type),
+    )
 }

@@ -15,7 +15,7 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 - Media browser: photos, screenshots, recordings and PDFs as a filterable thumbnail grid, with Selection mode and Copy to SD
 - APK Vault (install APK files, back up installed user apps)
 - Wi-Fi Drop: temporary local download page with QR code
-- Scan to Receive: scan that QR code (or type IP, port and code) and save PDFs into a pinned folder; works offline on the local network
+- Scan to Receive: point the camera at that QR code (tap to refocus) and save PDFs into a pinned folder; typing the IP, port and code is under Advanced
 
 Optional features can be switched off in Settings.
 

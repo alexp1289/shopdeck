@@ -54,7 +54,13 @@ class Receiver(
     }
 
     /** Handles the text of a scanned QR code. */
-    fun scanned(text: String) = connect { LanLink.parse(text) }
+    fun scanned(text: String) = connect {
+        try {
+            LanLink.parse(text)
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException("That QR code is not a file transfer code.")
+        }
+    }
 
     /** Handles the typed fields. The first one also accepts a whole link. */
     fun connectTyped() = connect {
@@ -70,15 +76,15 @@ class Receiver(
             return report(e.message ?: "Not a valid local transfer link")
         }
         link = target
-        busy = "Connecting to ${target.endpoint}…"
+        busy = "Connecting…"
         job = scope.launch {
             try {
                 files = withContext(Dispatchers.IO) { client().list(target) }
-                report("Connected to ${target.endpoint}", isError = false)
+                report("Connected. Choose a file to save.", isError = false)
             } catch (e: IOException) {
-                report("Could not get files from ${target.endpoint}. ${explain(e)}")
+                report("Could not get files from the other device. ${explain(e)}")
             } catch (e: SecurityException) {
-                report("Android blocked the connection to ${target.endpoint}")
+                report("Android blocked the connection to the other device")
             }
             busy = null
         }
