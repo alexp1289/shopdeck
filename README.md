@@ -8,7 +8,7 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 
 - Home screen with storage, file categories and pinned folders (aliases, reordering, JSON backup/restore) and a bottom toolbar
 - File explorer for internal storage, SD cards and USB OTG drives/readers; multi-select Copy/Move with conflict prompts and verification
-- SD Card tile on the home screen and shortcut in the top bar, and one-tap **Copy to SD** from a visible Selection mode
+- SD Card tile on the home screen (when a card is mounted), and one-tap **Copy to SD** from a visible Selection mode
 - Material 3 teal light and dark themes (optional wallpaper colors on Android 12+)
 - Recent Reports
 - Built-in viewers: PDF (pinch zoom, page buttons, print), images (zoom, pan, swipe through the folder) and video (MP4, MKV, 3GP, WebM)
