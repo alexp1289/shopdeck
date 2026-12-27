@@ -1,1 +1,40 @@
-# shopdeck
+# ShopDeck
+
+A pinned-folder launcher and file explorer for Android tablets and phones **without Google Play Services**, such as workshop diagnostic scanners. Sideload only. Android 10+ (`minSdk 29`, `targetSdk 34`), built for Android 11.
+
+> **Disclaimer:** ShopDeck is an independent utility. It is not affiliated with, endorsed by, or supported by Autel or any other OEM. **Verify your backups before deleting originals.** The software is provided "as is", without warranty.
+
+## Features
+
+- Home screen of large pinned-folder buttons with aliases, reordering, and JSON backup/restore
+- File explorer for internal storage and SD cards; multi-select Copy/Move with conflict prompts and verification
+- Recent Reports, PDF/image viewer and printing
+- APK Vault (install APK files, back up installed user apps)
+- Quick Bench Bar (Wi-Fi, Bluetooth, App info, keep screen awake)
+- Wi-Fi Drop: temporary local download page with QR code
+
+Optional features can be switched off in Settings.
+
+## Build and install
+
+Requires JDK 17+ and the Android SDK (platform 34).
+
+```sh
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+Without adb, copy the APK to the device and open it from a file manager, allowing installs from that source. On first launch, grant **All files access**.
+
+## Known limits
+
+- `Android/data` and `Android/obb` are blocked by Android 11+. ShopDeck shows "Restricted by Android OS".
+- Android 10 does not allow writing to a removable SD card by file path, so SD cards are read-only there.
+- Printing needs a print service on the device (normally AOSP's *Default Print Service*, which supports IPP over Wi-Fi). If the manufacturer removed it, no printers will appear.
+- Verification reads the copy back through the operating system, which may answer from its cache. It catches truncated and failed writes, not every SD card fault. Re-insert the card and check important files before deleting anything.
+- Split APKs are backed up as a folder of files and need `adb install-multiple` or a split-capable installer to restore. Backups do not include app data.
+- Wi-Fi Drop is unencrypted HTTP. Use it only on networks you trust.
+
+## License
+
+[Apache License 2.0](LICENSE)

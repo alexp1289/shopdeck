@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Internal shared storage. -->
+    <external-path name="internal" path="." />
+    <!-- Removable volumes live at /storage/XXXX-XXXX; FileProvider has no dedicated tag for them. -->
+    <root-path name="volumes" path="storage/" />
+</paths>
