@@ -4,6 +4,7 @@
  */
 package org.shopdeck.storage
 
+import org.shopdeck.plural
 import android.content.Context
 import android.content.Intent
 import java.io.File
@@ -43,7 +44,7 @@ object TransferManager {
         if (busy) return false
         cancelled = false
         val verb = if (mode == TransferMode.COPY) "Copying" else "Moving"
-        state.value = TransferState("$verb ${sources.size} item(s)")
+        state.value = TransferState("$verb ${plural(sources.size, "item")}")
         val app = context.applicationContext
         app.startForegroundService(Intent(app, TransferService::class.java))
         scope.launch {

@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.plural
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +52,7 @@ import org.shopdeck.system.toast
 @Composable
 fun StorageScreen(model: AppViewModel) {
     Column {
-        TopBar(model.pending?.let { "Choose destination" } ?: "Storage", model)
+        TopBar(model.pending?.let { "Choose Destination" } ?: "File Browser", model)
         LazyColumn {
             items(model.volumes, key = { it.id }) { volume ->
                 val free = remember(volume.root, model.refreshKey) { volume.root.usableSpace }
@@ -63,9 +64,9 @@ fun StorageScreen(model: AppViewModel) {
                 ) { model.open(Screen.Folder(volume.root)) }
             }
         }
-        BigButton("Rescan SD cards", Modifier.padding(12.dp), outlined = true) { model.refresh() }
+        BigButton("Rescan SD Cards", Modifier.padding(12.dp), outlined = true) { model.refresh() }
         model.pending?.let {
-            BigButton("Cancel ${it.mode.name.lowercase()}", Modifier.padding(12.dp), outlined = true) {
+            BigButton(if (it.mode == TransferMode.COPY) "Cancel Copy" else "Cancel Move", Modifier.padding(12.dp), outlined = true) {
                 model.pending = null
             }
         }
@@ -143,7 +144,7 @@ fun FolderScreen(model: AppViewModel, dir: File) {
             if (!pinned) {
                 BigButton("Pin This Folder", enabled = listing is Listing.Ready) { model.pinFolder(dir) }
             }
-            BigButton("New folder", enabled = writable, outlined = true) { creating = true }
+            BigButton("New Folder", enabled = writable, outlined = true) { creating = true }
             if (pending == null) {
                 ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
             }
@@ -158,7 +159,7 @@ fun FolderScreen(model: AppViewModel, dir: File) {
                 )
                 Listing.Unreadable -> Notice("Cannot read this folder", "The SD card may have been removed.")
                 is Listing.Ready -> if (state.entries.isEmpty()) {
-                    Text("Empty folder", Modifier.padding(24.dp))
+                    Text("This folder is empty.", Modifier.padding(24.dp))
                 } else {
                     LazyColumn {
                         items(state.entries, key = { it.file.path }) { entry ->
@@ -196,7 +197,7 @@ fun FolderScreen(model: AppViewModel, dir: File) {
         if (pending != null) {
             ButtonBar {
                 val verb = if (pending.mode == TransferMode.COPY) "Copy" else "Move"
-                BigButton("$verb ${pending.sources.size} item(s) here", enabled = writable) { model.paste(dir) }
+                BigButton("$verb ${plural(pending.sources.size, "Item")} Here", enabled = writable) { model.paste(dir) }
                 BigButton("Cancel", outlined = true) { model.pending = null }
             }
         } else if (selecting) {
@@ -232,7 +233,7 @@ fun FolderScreen(model: AppViewModel, dir: File) {
 
     if (creating) {
         TextDialog("New folder", "", "Folder name", onDismiss = { creating = false }) { name ->
-            if (createFolder(dir, name) != null) model.refresh() else context.toast("Could not create that folder")
+            if (createFolder(dir, name) != null) model.refresh() else context.toast("Could not create that folder.")
             creating = false
         }
     }
@@ -292,9 +293,9 @@ fun SelectionBar(
             ButtonBar {
                 BigButton(
                     when {
-                        card == null -> "No SD card"
-                        !card.writable -> "SD is read-only"
-                        else -> "Copy to SD"
+                        card == null -> "No SD Card"
+                        !card.writable -> "SD Card Is Read-Only"
+                        else -> "Copy to SD Card"
                     },
                     enabled = count > 0 && card?.writable == true,
                     onClick = onCopyToSd,

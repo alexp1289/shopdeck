@@ -4,6 +4,8 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.plural
+import org.shopdeck.asSentence
 import android.app.Application
 import android.content.Context
 import android.os.Environment
@@ -154,9 +156,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun pinFolder(dir: File) {
         val pin = PinnedFolder.fromDirectory(dir, volumeRoots)
         val message = when {
-            pin == null -> "This folder is not on a known volume"
-            pins.add(pin) -> "Pinned ${pin.displayName}"
-            else -> "Already pinned"
+            pin == null -> "This folder is not on a known storage volume."
+            pins.add(pin) -> "Pinned ${pin.displayName}."
+            else -> "This folder is already pinned."
         }
         getApplication<Application>().toast(message)
     }
@@ -165,7 +167,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun startTransfer(sources: List<File>, destination: File, mode: TransferMode): Boolean {
         val verify = if (verifyChecksum) Verify.SHA256 else Verify.SIZE
         val started = TransferManager.start(getApplication(), sources, destination, mode, verify)
-        if (!started) getApplication<Application>().toast("A transfer is already running")
+        if (!started) getApplication<Application>().toast("A transfer is already running.")
         return started
     }
 
@@ -182,13 +184,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val target = File(backupDir, "shopdeck-pins-$stamp.json")
         val message = runCatching { pins.exportTo(target) }
-            .fold({ "Saved ${target.path}" }, { "Backup failed: ${it.message}" })
+            .fold({ "Backup saved to ${target.path}." }, { "Backup failed: ${it.message.orEmpty().asSentence()}" })
         getApplication<Application>().toast(message)
     }
 
     fun restorePins(file: File, replace: Boolean) {
         val message = runCatching { pins.import(file, replace) }
-            .fold({ "Restored; $it pinned folder(s)" }, { "Restore failed: ${it.message}" })
+            .fold({ "Restore complete. You now have ${plural(it, "pinned folder")}." }, { "Restore failed: ${it.message.orEmpty().asSentence()}" })
         getApplication<Application>().toast(message)
     }
 
@@ -201,11 +203,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startDrop() {
         val app = getApplication<Application>()
-        val address = localWifiAddress(app) ?: return app.toast("Connect to Wi-Fi first")
+        val address = localWifiAddress(app) ?: return app.toast("Connect to Wi-Fi first.")
         try {
             DropHost.start(app, address)
         } catch (e: java.io.IOException) {
-            app.toast("Could not start server: ${e.message}")
+            app.toast("Could not start sharing: ${e.message.orEmpty().asSentence()}")
         }
     }
 

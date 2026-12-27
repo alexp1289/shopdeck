@@ -79,7 +79,7 @@ fun VideoViewer(model: AppViewModel, file: File) {
         Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black), contentAlignment = Alignment.Center) {
             if (failed) {
                 Text(
-                    "This device cannot play this video. Try \"Open with…\".",
+                    "This device cannot play this video. Try \"Open With…\".",
                     Modifier.padding(24.dp),
                     color = Color.White,
                 )
@@ -148,7 +148,7 @@ fun VideoViewer(model: AppViewModel, file: File) {
                     "${clock(scrub?.let { (it * duration).toInt() } ?: position)} / ${clock(duration)}",
                     Modifier.weight(1f),
                 )
-                BigButton(if (fullscreen) "Exit full screen" else "Full screen", outlined = true) {
+                BigButton(if (fullscreen) "Exit Full Screen" else "Full Screen", outlined = true) {
                     fullscreen = !fullscreen
                 }
             }

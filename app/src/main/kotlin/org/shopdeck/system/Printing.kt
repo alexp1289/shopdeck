@@ -4,6 +4,7 @@
  */
 package org.shopdeck.system
 
+import org.shopdeck.asSentence
 import android.app.Activity
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -30,7 +31,7 @@ object Printing {
             else PrintHelper(activity).apply { scaleMode = PrintHelper.SCALE_MODE_FIT }
                 .printBitmap(file.name, checkNotNull(decodeImage(file, 3000)) { "Unreadable image" })
         } catch (e: Exception) {
-            activity.toast("Cannot print: ${e.message}")
+            activity.toast("Cannot print: ${e.message.orEmpty().asSentence()}")
         }
     }
 

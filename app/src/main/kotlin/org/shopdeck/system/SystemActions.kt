@@ -22,9 +22,9 @@ fun Context.launchSafely(intent: Intent) {
     try {
         startActivity(intent)
     } catch (e: ActivityNotFoundException) {
-        toast("Not available on this device")
+        toast("Not available on this device.")
     } catch (e: SecurityException) {
-        toast("Blocked by this device")
+        toast("Blocked by this device.")
     }
 }
 
@@ -36,14 +36,14 @@ fun Context.openAppInfo(packageName: String = this.packageName) = launchSafely(
 private fun Context.contentUri(file: File): Uri? = try {
     FileProvider.getUriForFile(this, "$packageName.files", file)
 } catch (e: IllegalArgumentException) {
-    toast("This location cannot be shared with other apps")
+    toast("This location cannot be shared with other apps.")
     null
 }
 
 /** Hands the APK to the system installer, asking for the unknown-sources permission first. */
 fun Context.installApk(file: File) {
     if (!packageManager.canRequestPackageInstalls()) {
-        toast("Allow ShopDeck to install apps, then tap Install again")
+        toast("Allow ShopDeck to install apps, then tap Install again.")
         launchSafely(
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")),
         )

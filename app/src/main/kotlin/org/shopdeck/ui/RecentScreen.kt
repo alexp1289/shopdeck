@@ -32,7 +32,7 @@ fun RecentScreen(model: AppViewModel) {
     }
 
     Column {
-        TopBar("Recent reports", model)
+        TopBar("Recent Reports", model)
         val found = files
         when {
             found == null -> Text("Scanning pinned folders…", Modifier.padding(24.dp))
@@ -40,7 +40,7 @@ fun RecentScreen(model: AppViewModel) {
             else -> {
                 if (Feature.WIFI_DROP in model.features) {
                     ButtonBar {
-                        BigButton("Wi-Fi Drop newest 20", outlined = true) { model.chooseShare(found.take(20)) }
+                        BigButton("Wi-Fi Drop Newest 20", outlined = true) { model.chooseShare(found.take(20)) }
                     }
                 }
                 LazyColumn {

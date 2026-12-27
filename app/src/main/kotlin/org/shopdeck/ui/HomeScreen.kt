@@ -58,21 +58,21 @@ fun HomeScreen(model: AppViewModel) {
             val card = model.sdCard
             val free = remember(card, model.refreshKey) { card?.root?.usableSpace ?: 0L }
             BigButton(
-                if (card != null) "SD Card  •  ${formatSize(free)} free" else "No SD card",
+                if (card != null) "SD Card  •  ${formatSize(free)} free" else "No SD Card",
                 enabled = card != null,
             ) { model.openSdCard() }
-            BigButton("Browse files") { model.open(Screen.Storage) }
-            if (Feature.RECENT in model.features) BigButton("Recent reports") { model.open(Screen.Recent) }
-            if (Feature.MEDIA in model.features) BigButton("Media") { model.open(Screen.Media) }
+            BigButton("File Browser") { model.open(Screen.Storage) }
+            if (Feature.RECENT in model.features) BigButton("Recent Reports") { model.open(Screen.Recent) }
+            if (Feature.MEDIA in model.features) BigButton("Media Browser") { model.open(Screen.Media) }
             if (Feature.VAULT in model.features) BigButton("APK Vault") { model.open(Screen.Vault) }
             if (Feature.WIFI_DROP in model.features) BigButton("Wi-Fi Drop") { model.open(Screen.WifiDrop) }
             if (Feature.RECEIVE in model.features) BigButton("Scan to Receive") { model.open(Screen.Receive) }
-            BigButton(if (editing) "Done editing" else "Edit pins", outlined = true) { editing = !editing }
+            BigButton(if (editing) "Done Editing" else "Edit Pins", outlined = true) { editing = !editing }
         }
 
         if (pins.isEmpty()) {
             Text(
-                "No pinned folders yet. Browse to a folder and tap \"Pin This Folder\".",
+                "No pinned folders yet. Open a folder in File Browser, then tap \"Pin This Folder\".",
                 Modifier.padding(24.dp).weight(1f),
             )
         } else {
@@ -89,7 +89,7 @@ fun HomeScreen(model: AppViewModel) {
                     Card(
                         Modifier.fillMaxWidth().heightIn(min = 112.dp).clickable(enabled = !editing) {
                             if (available) model.open(Screen.Folder(dir!!))
-                            else context.toast("Folder is missing or its SD card is not inserted")
+                            else context.toast("The folder is missing, or its SD card is not inserted.")
                         },
                         shape = MaterialTheme.shapes.large,
                     ) {

@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.plural
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.foundation.Image
@@ -48,15 +49,15 @@ fun WifiDropScreen(model: AppViewModel) {
             val sharing by DropHost.url.collectAsState()
             val url = sharing
             if (files.isEmpty()) {
-                Text("Select files in the file browser or Recent reports, then tap \"Wi-Fi Drop\".")
+                Text("Select files in File Browser or Recent Reports, then tap \"Wi-Fi Drop\".")
                 if (Feature.RECEIVE in model.features) {
                     BigButton("Scan to Receive", outlined = true) { model.open(Screen.Receive) }
                 }
                 return@Column
             }
             if (url == null) {
-                Text("Off", style = MaterialTheme.typography.titleLarge)
-                BigButton("Start sharing ${files.size} file(s)") { model.startDrop() }
+                Text("Sharing Is Off", style = MaterialTheme.typography.titleLarge)
+                BigButton("Start Sharing ${plural(files.size, "File")}") { model.startDrop() }
             } else {
                 val code = remember(url) { qrCode(url).asImageBitmap() }
                 Image(code, "QR code for the download page", Modifier.size(280.dp))

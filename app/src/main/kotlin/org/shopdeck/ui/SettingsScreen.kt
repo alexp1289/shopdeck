@@ -46,10 +46,10 @@ fun SettingsScreen(model: AppViewModel) {
             Toggle("Verify with SHA-256 checksum (size is always checked)", model.verifyChecksum) {
                 model.updateVerifyChecksum(it)
             }
-            Text("Pinned folder backup", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-            Text("Backups are saved in ${model.backupDir.path}. Tap a backup file in the browser to restore it.")
+            Text("Pinned Folder Backup", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text("Backups are saved in ${model.backupDir.path}. Tap a backup file in File Browser to restore it.")
             ButtonBar {
-                BigButton("Back up pins") { model.backupPins() }
+                BigButton("Back Up Pins") { model.backupPins() }
                 BigButton("Restore…", outlined = true) {
                     model.backupDir.mkdirs()
                     model.open(Screen.Folder(model.backupDir))

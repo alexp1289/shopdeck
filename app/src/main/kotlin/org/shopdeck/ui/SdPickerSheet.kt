@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.plural
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,7 +63,7 @@ fun SdPickerSheet(
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f)) {
             Text(
-                "Copy $itemCount item(s) to SD card",
+                "Copy ${plural(itemCount, "Item")} to SD Card",
                 Modifier.padding(horizontal = 16.dp),
                 style = MaterialTheme.typography.titleLarge,
             )
@@ -78,7 +79,7 @@ fun SdPickerSheet(
             ButtonBar {
                 BigButton("Up", enabled = dir != card.root, outlined = true) { chosen = dir.parentFile }
                 BigButton("New Folder", enabled = usable, outlined = true) { creating = true }
-                ToggleChip("Verify checksum", model.verifyChecksum) { model.updateVerifyChecksum(it) }
+                ToggleChip("Verify Checksum", model.verifyChecksum) { model.updateVerifyChecksum(it) }
             }
             Column(Modifier.weight(1f)) {
                 val folders = current?.second
@@ -113,7 +114,7 @@ fun SdPickerSheet(
                 chosen = made
                 model.refresh()
             } else {
-                context.toast("Could not create that folder")
+                context.toast("Could not create that folder.")
             }
             creating = false
         }

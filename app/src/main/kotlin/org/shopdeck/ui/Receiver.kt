@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.asSentence
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -74,7 +75,7 @@ class Receiver(
         val target = try {
             parse()
         } catch (e: IllegalArgumentException) {
-            return report(e.message ?: "Not a valid local transfer link")
+            return report(e.message ?: "Not a valid local transfer link.")
         }
         link = target
         busy = "Connecting…"
@@ -85,7 +86,7 @@ class Receiver(
             } catch (e: IOException) {
                 report("Could not get files from the other device. ${explain(e)}")
             } catch (e: SecurityException) {
-                report("Android blocked the connection to the other device")
+                report("Android blocked the connection to the other device.")
             }
             busy = null
         }
@@ -118,18 +119,18 @@ class Receiver(
                         },
                     )
                 }
-                report("Saved ${saved.name} to ${folder.path}", isError = false)
+                report("Saved ${saved.name} to ${folder.path}.", isError = false)
                 onSaved()
             } catch (e: IOException) {
                 report(
-                    if (e.message == "Connection lost") {
+                    if (e.message == "Connection lost.") {
                         "Connection lost. Keep both devices on the same Wi-Fi with sharing on, then tap Save again."
                     } else {
                         "Download failed. ${explain(e)}"
                     },
                 )
             } catch (e: SecurityException) {
-                report("Download failed. Android denied access")
+                report("Download failed. Android denied access.")
             }
             busy = null
         }.also { it.invokeOnCompletion { hold.release() } } // also runs on cancel
@@ -147,7 +148,7 @@ class Receiver(
     private fun explain(e: IOException) = when (e) {
         is java.net.SocketTimeoutException -> "No answer. Check that both devices are on the same Wi-Fi."
         is java.net.ConnectException -> "Nothing is listening there. Check that sharing is still on."
-        else -> e.message ?: "Network error"
+        else -> e.message?.asSentence() ?: "Network error."
     }
 
     /** Sends requests over Wi-Fi or Ethernet, even if mobile data is Android's default route. */

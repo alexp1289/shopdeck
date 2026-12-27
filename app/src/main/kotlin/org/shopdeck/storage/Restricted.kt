@@ -11,7 +11,7 @@ import java.io.File
  * All files access. Detect those paths up front so the UI can say so.
  */
 object Restricted {
-    const val MESSAGE = "Restricted by Android OS"
+    const val MESSAGE = "Restricted by Android OS."
 
     private val pattern = Regex(
         "^/(storage/emulated/\\d+|storage/self/primary|storage/[^/]+|sdcard)/Android/(data|obb)(/.*)?$",

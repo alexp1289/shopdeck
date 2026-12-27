@@ -31,13 +31,13 @@ object PinCodec {
     fun decode(text: String): List<PinnedFolder> {
         try {
             val root = JSONObject(text)
-            require(root.optString("app") == APP) { "Not a ShopDeck backup" }
-            require(root.getInt("version") == VERSION) { "Unsupported backup version" }
+            require(root.optString("app") == APP) { "Not a ShopDeck backup." }
+            require(root.getInt("version") == VERSION) { "Unsupported backup version." }
             val array = root.getJSONArray("pins")
             return (0 until array.length()).map { i ->
                 val o = array.getJSONObject(i)
                 val path = o.getString("relativePath").trim('/')
-                require(path.split('/').none { it == ".." || it == "." }) { "Unsafe path in backup" }
+                require(path.split('/').none { it == ".." || it == "." }) { "Unsafe path in backup." }
                 PinnedFolder(
                     id = o.getString("id"),
                     volumeId = o.getString("volumeId"),

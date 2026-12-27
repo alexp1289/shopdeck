@@ -81,14 +81,14 @@ fun ViewerActions(model: AppViewModel, file: File, extra: @Composable () -> Unit
         extra()
         BigButton("Share", outlined = true) { context.shareFile(file) }
         BigButton(
-            if (card == null) "No SD card" else "Copy to SD",
+            if (card == null) "No SD Card" else "Copy to SD Card",
             enabled = card?.writable == true,
             outlined = true,
         ) { pickingSd = file }
         if (Feature.WIFI_DROP in model.features) {
             BigButton("Wi-Fi Drop", outlined = true) { model.chooseShare(listOf(file)) }
         }
-        BigButton("Open with…", outlined = true) { context.openWithOtherApp(file) }
+        BigButton("Open With…", outlined = true) { context.openWithOtherApp(file) }
     }
     pickingSd?.let { source ->
         SdPickerSheet(model, 1, onDismiss = { pickingSd = null }) { destination ->
@@ -101,7 +101,7 @@ fun ViewerActions(model: AppViewModel, file: File, extra: @Composable () -> Unit
 private fun PrintButtons(file: File) {
     val context = LocalContext.current
     BigButton("Print") { (context as? Activity)?.let { Printing.print(it, file) } }
-    BigButton("Printer setup", outlined = true) { context.openPrintSettings() }
+    BigButton("Printer Setup", outlined = true) { context.openPrintSettings() }
 }
 
 @Composable
@@ -164,7 +164,7 @@ private fun PdfViewer(model: AppViewModel, file: File) {
                         )
                     } else {
                         Text(
-                            if (rendered == null) "Loading page ${index + 1}…" else "Page ${index + 1} could not be shown",
+                            if (rendered == null) "Loading page ${index + 1}…" else "Page ${index + 1} could not be shown.",
                             Modifier.width(width).aspectRatio(0.77f).padding(24.dp),
                             color = Color.White,
                         )

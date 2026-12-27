@@ -71,7 +71,7 @@ class LanService : Service() {
                 Intent(this, LanService::class.java).setAction(ACTION_STOP_SHARING),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-            builder.addAction(Notification.Action.Builder(null, "Stop sharing", stop).build())
+            builder.addAction(Notification.Action.Builder(null, "Stop Sharing", stop).build())
         }
         return builder.build()
     }

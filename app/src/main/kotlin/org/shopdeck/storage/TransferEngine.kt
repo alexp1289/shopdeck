@@ -72,11 +72,11 @@ class TransferEngine(private val isRestricted: (File) -> Boolean = { Restricted.
             TransferReport(0, 0, listOf(Failure(destination.path, reason)), false)
 
         if (isRestricted(destination)) return refused(Restricted.MESSAGE)
-        if (!destination.isDirectory) return refused("Destination folder is not available")
+        if (!destination.isDirectory) return refused("Destination folder is not available.")
         val total = sources.sumOf { sizeOf(it) }
         // A move within one volume is a rename and needs no space, so only Copy is pre-checked.
         if (mode == TransferMode.COPY && total > destination.usableSpace) {
-            return refused("Not enough free space on destination")
+            return refused("Not enough free space on destination.")
         }
 
         val run = Run(mode, verify, listener, total)
@@ -85,9 +85,9 @@ class TransferEngine(private val isRestricted: (File) -> Boolean = { Restricted.
             for (source in sources) {
                 run.checkCancelled()
                 when {
-                    !source.exists() -> run.failures += Failure(source.path, "No longer exists")
+                    !source.exists() -> run.failures += Failure(source.path, "No longer exists.")
                     source.isDirectory && isInside(destination, source) ->
-                        run.failures += Failure(source.path, "Destination is inside this folder")
+                        run.failures += Failure(source.path, "Destination is inside this folder.")
                     else -> entry(run, source, File(destination, source.name))
                 }
             }
@@ -104,7 +104,7 @@ class TransferEngine(private val isRestricted: (File) -> Boolean = { Restricted.
             return
         }
         if (Files.isSymbolicLink(source.toPath())) {
-            run.failures += Failure(source.path, "Links are not transferred")
+            run.failures += Failure(source.path, "Links are not transferred.")
             return
         }
 
@@ -121,7 +121,7 @@ class TransferEngine(private val isRestricted: (File) -> Boolean = { Restricted.
             } else if (source.isDirectory && target.isDirectory) {
                 // Merge; conflicts are resolved per file below.
             } else if (source.isDirectory != target.isDirectory) {
-                run.failures += Failure(source.path, "A file and a folder share this name")
+                run.failures += Failure(source.path, "A file and a folder share this name.")
                 return
             } else {
                 val choice = run.forAll ?: run.listener.onConflict(Conflict(source, target)).let {
@@ -156,12 +156,12 @@ class TransferEngine(private val isRestricted: (File) -> Boolean = { Restricted.
 
     private suspend fun directory(run: Run, source: File, target: File) {
         if (!target.isDirectory && !target.mkdir()) {
-            run.failures += Failure(target.path, "Could not create folder")
+            run.failures += Failure(target.path, "Could not create folder.")
             return
         }
         val children = source.listFiles()
         if (children == null) {
-            run.failures += Failure(source.path, "Folder could not be read")
+            run.failures += Failure(source.path, "Folder could not be read.")
             return
         }
         for (child in children) entry(run, child, File(target, child.name))
@@ -173,7 +173,7 @@ class TransferEngine(private val isRestricted: (File) -> Boolean = { Restricted.
         try {
             val length = source.length()
             val modified = source.lastModified()
-            if (length > temp.parentFile!!.usableSpace) throw IOException("Not enough free space")
+            if (length > temp.parentFile!!.usableSpace) throw IOException("Not enough free space.")
 
             val digest = if (run.verify == Verify.SHA256) sha256() else null
             var written = 0L
@@ -194,12 +194,12 @@ class TransferEngine(private val isRestricted: (File) -> Boolean = { Restricted.
                 }
             }
 
-            if (written != length || temp.length() != length) throw IOException("Size check failed")
+            if (written != length || temp.length() != length) throw IOException("Size check failed.")
             if (digest != null && !digest.digest().contentEquals(hash(run, temp))) {
-                throw IOException("Checksum check failed")
+                throw IOException("Checksum check failed.")
             }
             if (source.length() != length || source.lastModified() != modified) {
-                throw IOException("Original changed during transfer")
+                throw IOException("Original changed during transfer.")
             }
 
             temp.setLastModified(modified)
@@ -210,14 +210,14 @@ class TransferEngine(private val isRestricted: (File) -> Boolean = { Restricted.
             }
 
             if (run.mode == TransferMode.MOVE && !source.delete()) {
-                run.failures += Failure(source.path, "Copied, but the original could not be deleted")
+                run.failures += Failure(source.path, "Copied, but the original could not be deleted.")
             } else {
                 run.done++
             }
         } catch (e: IOException) {
             run.failures += Failure(source.path, e.message ?: e.javaClass.simpleName)
         } catch (e: SecurityException) {
-            run.failures += Failure(source.path, "Access denied")
+            run.failures += Failure(source.path, "Access denied.")
         } finally {
             if (temp.exists()) temp.delete()
         }

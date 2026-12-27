@@ -121,12 +121,12 @@ fun ReceiveScreen(model: AppViewModel) {
                 !hasCamera -> Text("This device has no camera.")
                 !allowed -> {
                     Text("ShopDeck needs the camera to scan the QR code.")
-                    BigButton("Allow camera") { permission.launch(Manifest.permission.CAMERA) }
-                    BigButton("App info", outlined = true) { context.openAppInfo() }
+                    BigButton("Allow Camera") { permission.launch(Manifest.permission.CAMERA) }
+                    BigButton("App Info", outlined = true) { context.openAppInfo() }
                 }
                 else -> {
                     Text("The camera could not be opened. Close other camera apps and try again.")
-                    BigButton("Try again") { cameraFailed = false }
+                    BigButton("Try Again") { cameraFailed = false }
                 }
             }
             BigButton("Back", outlined = true) { model.back() }
@@ -144,10 +144,10 @@ fun ReceiveScreen(model: AppViewModel) {
                 }
 
                 if (receiver.files.isNotEmpty()) {
-                    Text("Save into", style = MaterialTheme.typography.titleLarge)
+                    Text("Save Into", style = MaterialTheme.typography.titleLarge)
                     if (folders.isEmpty()) {
-                        Text("Pin a folder first: open it in Browse files and tap \"Pin This Folder\".")
-                        BigButton("Browse files", outlined = true) { model.open(Screen.Storage) }
+                        Text("Pin a folder first: open it in File Browser and tap \"Pin This Folder\".")
+                        BigButton("File Browser", outlined = true) { model.open(Screen.Storage) }
                     } else {
                         ButtonBar {
                             folders.forEach { (pin, _) ->
@@ -164,7 +164,7 @@ fun ReceiveScreen(model: AppViewModel) {
                     }
                 }
                 if (receiver.busy == null) {
-                    BigButton("Scan again", outlined = true) { receiver.cancel() }
+                    BigButton("Scan Again", outlined = true) { receiver.cancel() }
                 }
             }
         }
@@ -259,7 +259,7 @@ private fun ManualEntrySheet(receiver: Receiver, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Type the address", style = MaterialTheme.typography.titleLarge)
+            Text("Type the Address", style = MaterialTheme.typography.titleLarge)
             StatusMessage(receiver)
             Field("IP address (or whole link)", receiver.ip, KeyboardType.Uri) { receiver.ip = it }
             Field("Port", receiver.port, KeyboardType.Number) { receiver.port = it }

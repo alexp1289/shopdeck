@@ -116,7 +116,7 @@ fun SdCardChip(model: AppViewModel) {
     val card = model.sdCard
     AssistChip(
         onClick = { model.openSdCard() },
-        label = { Text(if (card != null) "SD Card" else "No SD card") },
+        label = { Text(if (card != null) "SD Card" else "No SD Card") },
         enabled = card != null,
         modifier = Modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp),
     )
@@ -190,7 +190,7 @@ fun TransferDialog(state: TransferState) {
                         }
                         ButtonBar {
                             BigButton("Overwrite") { choose(Resolution.OVERWRITE) }
-                            BigButton("Keep both") { choose(Resolution.KEEP_BOTH) }
+                            BigButton("Keep Both") { choose(Resolution.KEEP_BOTH) }
                             BigButton("Skip", outlined = true) { choose(Resolution.SKIP) }
                             BigButton("Cancel", outlined = true) { choose(Resolution.CANCEL) }
                         }
