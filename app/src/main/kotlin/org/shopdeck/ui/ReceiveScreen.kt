@@ -6,6 +6,7 @@ package org.shopdeck.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +41,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import org.shopdeck.scan.QrCameraView
 import org.shopdeck.storage.Restricted
 import org.shopdeck.system.openAppInfo
@@ -101,6 +105,7 @@ fun ReceiveScreen(model: AppViewModel) {
                             style = MaterialTheme.typography.titleLarge,
                             textAlign = TextAlign.Center,
                         )
+                        KeepScreenOnWhileResumed(model)
                         Viewfinder(
                             onText = {
                                 receiver.scanned(it)
@@ -160,6 +165,23 @@ fun ReceiveScreen(model: AppViewModel) {
                 Field("Code (shown by Wi-Fi Drop)", receiver.code, KeyboardType.Ascii) { receiver.code = it }
                 BigButton("Connect", enabled = receiver.busy == null) { receiver.connectTyped() }
             }
+        }
+    }
+}
+
+/** Asks for the screen to stay on while this is shown and the app is in front. */
+@Composable
+private fun KeepScreenOnWhileResumed(model: AppViewModel) {
+    val activity = LocalContext.current as? ComponentActivity ?: return
+    DisposableEffect(activity) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) model.scannerActive = true
+            if (event == Lifecycle.Event.ON_PAUSE) model.scannerActive = false
+        }
+        activity.lifecycle.addObserver(observer) // replays ON_RESUME if already resumed
+        onDispose {
+            activity.lifecycle.removeObserver(observer)
+            model.scannerActive = false
         }
     }
 }

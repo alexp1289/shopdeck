@@ -25,6 +25,8 @@
     <!-- Wi-Fi Drop. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Held only while sharing or downloading, so a screen timeout does not cut a transfer. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Keeps long transfers alive when the app is backgrounded. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -54,6 +56,11 @@
 
         <service
             android:name=".storage.TransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name=".wifi.LanService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

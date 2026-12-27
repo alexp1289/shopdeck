@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import org.shopdeck.storage.TransferManager
+import org.shopdeck.wifi.DropHost
 
 class MainActivity : ComponentActivity() {
     private val model: AppViewModel by viewModels()
@@ -55,8 +56,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val transfer by TransferManager.state.collectAsState()
-                // The screen stays on only while a transfer or download is running.
-                val awake = model.receiver.busy != null || transfer?.let { it.report == null } == true
+                // Screen on only for the viewfinder and for file transfers between storage.
+                val awake = model.scannerActive || transfer?.let { it.report == null } == true
+                val sharing by DropHost.url.collectAsState()
                 LaunchedEffect(awake) {
                     if (awake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -68,8 +70,8 @@ class MainActivity : ComponentActivity() {
                 val notifications = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission(),
                 ) {}
-                LaunchedEffect(transfer != null) {
-                    if (transfer != null && Build.VERSION.SDK_INT >= 33) {
+                LaunchedEffect(transfer != null || sharing != null) {
+                    if ((transfer != null || sharing != null) && Build.VERSION.SDK_INT >= 33) {
                         notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
@@ -119,7 +121,5 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         unregisterReceiver(mediaReceiver)
-        // "Auto-stop on exit": nothing is served once the app leaves the screen.
-        if (!isChangingConfigurations) model.stopDrop()
     }
 }

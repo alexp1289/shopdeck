@@ -17,6 +17,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import java.net.URI
+import org.shopdeck.wifi.DropHost
 
 private fun qrCode(text: String, size: Int = 512): Bitmap {
     val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
@@ -41,8 +44,9 @@ fun WifiDropScreen(model: AppViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val files = model.shareFiles
-            val url = model.dropUrl
+            val files by DropHost.files.collectAsState()
+            val sharing by DropHost.url.collectAsState()
+            val url = sharing
             if (files.isEmpty()) {
                 Text("Select files in the file browser or Recent reports, then tap \"Wi-Fi Drop\".")
                 if (Feature.RECEIVE in model.features) {
@@ -62,7 +66,8 @@ fun WifiDropScreen(model: AppViewModel) {
                 BigButton("Stop") { model.stopDrop() }
                 Text(
                     "Anyone on this network who has the link can download these files, unencrypted. " +
-                        "Stops after 10 idle minutes or when you leave the app.",
+                        "Keeps sharing with the screen off. Stops after 10 idle minutes, 2 minutes after " +
+                        "every file has been downloaded, or when you close the app.",
                 )
             }
             files.forEach { Text(it.name, style = MaterialTheme.typography.bodyMedium) }
