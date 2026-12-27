@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -81,7 +80,7 @@ fun ButtonBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** Material 3 top bar with the persistent SD card shortcut. */
+/** Material 3 top bar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopBar(
@@ -101,24 +100,11 @@ fun TopBar(
             }
         },
         actions = {
-            SdCardChip(model)
             if (model.canGoBack) {
                 IconButton({ model.home() }, Modifier.size(56.dp)) { Icon(Icons.Filled.Home, "Home") }
             }
             actions()
         },
-    )
-}
-
-/** Disabled and labelled "No SD card" when none is mounted. */
-@Composable
-fun SdCardChip(model: AppViewModel) {
-    val card = model.sdCard
-    AssistChip(
-        onClick = { model.openSdCard() },
-        label = { Text(if (card != null) "SD Card" else "No SD Card") },
-        enabled = card != null,
-        modifier = Modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp),
     )
 }
 

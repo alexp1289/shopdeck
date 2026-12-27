@@ -130,11 +130,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         open(Screen.Media)
     }
 
-    fun openSdCard() {
-        val root = sdCard?.root ?: return
-        if (screen != Screen.Folder(root)) open(Screen.Folder(root))
-    }
-
     fun updateThemeMode(mode: ThemeMode) {
         prefs.edit().putString("theme", mode.name).apply()
         themeMode = mode
