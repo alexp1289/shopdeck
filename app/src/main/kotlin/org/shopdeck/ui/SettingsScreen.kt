@@ -56,8 +56,8 @@ fun SettingsScreen(model: AppViewModel) {
                 }
             }
             Text(
-                "ShopDeck is an independent open-source utility (Apache-2.0), not affiliated with Autel " +
-                    "or any OEM. Verify your backups before deleting originals.",
+                "ShopDeck is an independent, open-source utility (Apache-2.0) and is not affiliated with " +
+                    "any company, corporation, or manufacturer. Verify your backups before deleting originals.",
                 Modifier.padding(top = 24.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
