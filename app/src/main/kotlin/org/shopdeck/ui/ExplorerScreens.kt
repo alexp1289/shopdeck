@@ -8,14 +8,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.graphics.Color
 import org.shopdeck.storage.FileEntry
-import org.shopdeck.storage.SortOrder
 import org.shopdeck.storage.arranged
 import org.shopdeck.plural
 import androidx.activity.compose.BackHandler
@@ -178,43 +175,49 @@ fun FolderScreen(model: AppViewModel, dir: File) {
         onBack = { if (selecting) stopSelecting() else model.back() },
         bottomBar = selectionBar,
     ) {
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
-            ButtonBar {
-                if (!pinned) {
-                    BigButton("Pin This Folder", enabled = listing is Listing.Ready) { model.pinFolder(dir) }
-                }
-                BigButton("New Folder", enabled = writable, outlined = true) { creating = true }
-                // Offered only where there is something to paste and somewhere to put it.
-                if (pending != null && writable && !selecting) {
-                    val count = plural(pending.sources.size, "Item")
-                    BigButton("${pasteVerb(pending.mode)} $count Here") { model.paste(dir) }
-                    BigButton("Clear Clipboard", outlined = true) { model.pending = null }
-                }
-                ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
-                ToggleChip("Search", searching) { if (it) searching = true else closeSearch() }
-                SortButton(model)
-            }
-            if (searching) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                    label = { Text("Search this folder") },
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Search, null) },
-                    trailingIcon = {
-                        IconButton({ if (query.isEmpty()) closeSearch() else query = "" }) {
-                            Icon(Icons.Filled.Clear, if (query.isEmpty()) "Close search" else "Clear search")
-                        }
-                    },
+        // Offered only where there is something to paste and somewhere to put it.
+        val paste: (@Composable () -> Unit)? = if (pending == null || !writable || selecting) null else {
+            {
+                PasteActions(
+                    pasteVerb(pending.mode),
+                    pending.sources.size,
+                    onPaste = { model.paste(dir) },
+                    onClear = { model.pending = null },
                 )
             }
-            if (model.deleting) Text("Deleting…", Modifier.padding(horizontal = 16.dp))
         }
-        ShopDeckSectionCard(
-            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
-                .weight(1f, fill = false),
-        ) {
+        FolderToolbar(
+            model = model,
+            searching = searching,
+            onSearch = { if (searching) closeSearch() else searching = true },
+            selecting = selecting,
+            onSelect = { if (selecting) stopSelecting() else selecting = true },
+            canCreate = writable,
+            onNewFolder = { creating = true },
+            onPin = if (pinned) null else {
+                { model.pinFolder(dir) }
+            },
+            canPin = listing is Listing.Ready,
+            paste = paste,
+        )
+        HorizontalDivider(thickness = Hairline)
+        if (searching) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
+                label = { Text("Search this folder") },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                trailingIcon = {
+                    IconButton({ if (query.isEmpty()) closeSearch() else query = "" }) {
+                        Icon(Icons.Filled.Clear, if (query.isEmpty()) "Close search" else "Clear search")
+                    }
+                },
+            )
+        }
+        if (model.deleting) Text("Deleting…", Modifier.padding(horizontal = 16.dp))
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when (val state = listing) {
                 Listing.Loading -> Text("Loading…", Modifier.padding(24.dp))
                 Listing.Restricted -> Notice(
@@ -372,31 +375,6 @@ fun SelectionBar(
                 BigButton("Select All", enabled = canSelect && !allSelected, outlined = true, onClick = onSelectAll)
                 BigButton("Deselect All", enabled = count > 0, outlined = true, onClick = onDeselectAll)
                 BigButton("Done", outlined = true, onClick = onDone)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SortButton(model: AppViewModel) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        BigButton("Sort: ${model.sortOrder.label}", outlined = true) { open = true }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            SortOrder.entries.forEach { order ->
-                DropdownMenuItem(
-                    text = { Text(order.label) },
-                    onClick = {
-                        model.updateSortOrder(order)
-                        open = false
-                    },
-                    modifier = Modifier.heightIn(min = 56.dp),
-                    trailingIcon = if (order == model.sortOrder) {
-                        { Icon(Icons.Filled.Check, "Selected") }
-                    } else {
-                        null
-                    },
-                )
             }
         }
     }
