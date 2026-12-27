@@ -54,6 +54,11 @@ object Glyphs {
     val Scan = glyph(
         "M3 3h7v7H3zM5 5v3h3V5zM14 3h7v7h-7zM16 5v3h3V5zM3 14h7v7H3zM5 16v3h3v-3zM14 14h3v3h-3zM18 18h3v3h-3z",
     )
+    val Sort = glyph("M3 5h18v2H3zM6 11h12v2H6zM9 17h6v2H9z")
+    val Select = glyph("M3 3h18v18H3zM5 5v14h14V5zM7 12l1.5-1.5 2.5 2.5 4.5-4.5L17 10l-6 6z")
+    val NewFolder = glyph("M2 5h8l2 2h10v12H2zM13 9v3h-3v2h3v3h2v-3h3v-2h-3V9z")
+    val Pin = glyph("M7 3h10v2h-1v6l3 3v2h-6v6h-2v-6H5v-2l3-3V5H7z")
+    val Paste = glyph("M9 2h6v2h4v18H5V4h4zM9 6H7v14h10V6h-2v2H9z")
     val Bookmark = glyph("M6 3h12v18l-6-3-6 3zM8 5v13l4-2 4 2V5z")
 }
 
