@@ -5,7 +5,6 @@
 package org.shopdeck.ui
 
 import org.shopdeck.plural
-import android.os.Environment
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,9 +54,7 @@ fun VaultScreen(model: AppViewModel) {
 
     val files by produceState<List<ApkFile>?>(null, pins, model.refreshKey) {
         value = withContext(Dispatchers.IO) {
-            val roots = pins.mapNotNull { it.resolve(model.volumeRoots) } + model.volumes.flatMap {
-                listOf(File(it.root, Environment.DIRECTORY_DOWNLOADS), File(it.root, "ShopDeck"))
-            }
+            val roots = vaultRoots(model.volumes, pins.mapNotNull { it.resolve(model.volumeRoots) })
             FileScanner.find(roots, setOf("apk")).mapNotNull { repository.inspect(it) }
         }
     }

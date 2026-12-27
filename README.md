@@ -14,6 +14,7 @@ A pinned-folder launcher and file explorer for Android tablets and phones **with
 - Built-in viewers: PDF (pinch zoom, page buttons, print), images (zoom, pan, swipe through the folder) and video (MP4, MKV, 3GP, WebM)
 - Media Browser: photos, screenshots, recordings and PDFs as a filterable thumbnail grid, with Selection mode and Copy to SD Card
 - APK Vault (install APK files, back up installed user apps)
+- File Browser hub: storage with used and total space, file categories and pinned folders
 - File Browser: long-press to select, copy or move with a clipboard, delete with confirmation, search and sort
 - Wi-Fi Drop: temporary local download page with QR code; keeps sharing with the screen off, and downloads can resume
 - Scan to Receive: point the camera at that QR code (tap to refocus) and save PDFs into a pinned folder; typing the IP, port and code is under Advanced

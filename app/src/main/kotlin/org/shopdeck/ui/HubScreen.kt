@@ -1,0 +1,178 @@
+/*
+ * Copyright 2026 The ShopDeck Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.shopdeck.ui
+
+import android.os.Environment
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.shopdeck.data.PRIMARY_VOLUME
+import org.shopdeck.data.PinnedFolder
+import org.shopdeck.plural
+import org.shopdeck.storage.FileScanner
+import org.shopdeck.storage.FolderStats
+import org.shopdeck.storage.MediaKind
+import org.shopdeck.storage.Volume
+import org.shopdeck.storage.folderStats
+import org.shopdeck.system.toast
+
+enum class Category(val title: String, val feature: Feature, val icon: () -> androidx.compose.ui.graphics.vector.ImageVector) {
+    DOCUMENTS("Documents", Feature.MEDIA, { Glyphs.Document }),
+    IMAGES("Images", Feature.MEDIA, { Glyphs.Image }),
+    VIDEOS("Videos", Feature.MEDIA, { Glyphs.Video }),
+    APPS("Apps", Feature.VAULT, { Glyphs.Apps }),
+    RECENT("Recent", Feature.RECENT, { Glyphs.Recent }),
+}
+
+/** How many files a category holds; [capped] when the scan stopped at its limit. */
+data class Tally(val count: Int, val bytes: Long, val capped: Boolean)
+
+private fun tally(files: List<File>, capped: Boolean) = Tally(files.size, files.sumOf { it.length() }, capped)
+
+/** Counts what each category's own screen would list. Blocking. */
+private fun tallies(volumes: List<Volume>, pinned: List<File>): Map<Category, Tally> {
+    val media = FileScanner.find(mediaRoots(volumes, pinned), MediaKind.ALL_EXTENSIONS, MEDIA_LIMIT, maxEntries = 50_000)
+    val byKind = media.groupBy { MediaKind.of(it) }
+    fun of(kind: MediaKind) = tally(byKind[kind].orEmpty(), media.size >= MEDIA_LIMIT)
+    val apks = FileScanner.find(vaultRoots(volumes, pinned), setOf("apk"))
+    val recent = FileScanner.find(pinned, FileScanner.REPORT_EXTENSIONS)
+    return mapOf(
+        Category.DOCUMENTS to of(MediaKind.PDF),
+        Category.IMAGES to of(MediaKind.PHOTO),
+        Category.VIDEOS to of(MediaKind.VIDEO),
+        Category.APPS to tally(apks, apks.size >= 200),
+        Category.RECENT to tally(recent, recent.size >= 200),
+    )
+}
+
+fun mediaRoots(volumes: List<Volume>, pinned: List<File>): List<File> =
+    volumes.flatMap { volume -> MediaKind.COMMON_FOLDERS.map { File(volume.root, it) } } + pinned
+
+fun vaultRoots(volumes: List<Volume>, pinned: List<File>): List<File> = pinned + volumes.flatMap {
+    listOf(File(it.root, Environment.DIRECTORY_DOWNLOADS), File(it.root, "ShopDeck"))
+}
+
+/** The File Browser's first page: storage, categories and pinned folders. */
+@Composable
+fun StorageScreen(model: AppViewModel) {
+    val context = LocalContext.current
+    val pins by model.pins.pins.collectAsState()
+
+    // Earlier figures stay on screen while these are recounted.
+    LaunchedEffect(pins, model.volumes, model.refreshKey) {
+        val pinned = pins.mapNotNull { pin -> pin.resolve(model.volumeRoots)?.takeIf { it.isDirectory } }
+        model.tallies = withContext(Dispatchers.IO) { tallies(model.volumes, pinned) }
+        model.pinStats = withContext(Dispatchers.IO) {
+            pins.mapNotNull { pin ->
+                pin.resolve(model.volumeRoots)?.takeIf { it.isDirectory }?.let { pin.id to folderStats(it) }
+            }.toMap()
+        }
+    }
+
+    val card = model.sdCard
+    val storage = remember(model.volumes, model.refreshKey) {
+        model.volumes.map { volume ->
+            val total = volume.root.totalSpace
+            val used = total - volume.root.usableSpace
+            val readOnly = if (volume.writable) "" else "  •  Read-only"
+            HubItem(
+                key = volume.id,
+                title = if (volume == card) "SD Card" else volume.label,
+                subtitle = "${size(used)} / ${size(total)}$readOnly",
+                icon = when {
+                    volume.id == PRIMARY_VOLUME -> Glyphs.Phone
+                    volume == card -> Glyphs.SdCard
+                    else -> Glyphs.Usb
+                },
+            ) { model.open(Screen.Folder(volume.root)) }
+        }
+    }
+
+    val categories = Category.entries.filter { it.feature in model.features }.map { category ->
+        val tally = model.tallies?.get(category)
+        HubItem(
+            key = category.name,
+            title = category.title,
+            subtitle = tally?.let {
+                plural(it.count, "item").replaceFirst(" ", if (it.capped) "+ " else " ") + " | " + size(it.bytes)
+            } ?: "Scanning…",
+            icon = category.icon(),
+        ) {
+            when (category) {
+                Category.DOCUMENTS -> model.openMedia(MediaFilter.PDFS)
+                Category.IMAGES -> model.openMedia(MediaFilter.PHOTOS)
+                Category.VIDEOS -> model.openMedia(MediaFilter.VIDEOS)
+                Category.APPS -> model.open(Screen.Vault)
+                Category.RECENT -> model.open(Screen.Recent)
+            }
+        }
+    }
+
+    val shortcuts = pins.map { pin: PinnedFolder ->
+        val dir = remember(pin, model.volumes, model.refreshKey) {
+            pin.resolve(model.volumeRoots)?.takeIf { it.isDirectory }
+        }
+        HubItem(
+            key = pin.id,
+            title = pin.displayName,
+            subtitle = if (dir == null) "Not available" else model.pinStats[pin.id]?.let(::describe) ?: "Scanning…",
+            icon = Glyphs.Bookmark,
+            available = dir != null,
+        ) {
+            if (dir != null) model.open(Screen.Folder(dir))
+            else context.toast("The folder is missing, or its SD card is not inserted.")
+        }
+    }
+
+    Column {
+        TopBar("File Browser", model)
+        LazyColumn(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            contentPadding = PaddingValues(bottom = 12.dp),
+        ) {
+            model.pending?.let { clip -> item(key = "clipboard") { ClipboardNote(model, clip) } }
+            section("Storage", storage)
+            if (categories.isNotEmpty()) section("Categories", categories)
+            section("Pinned Shortcuts", shortcuts)
+            if (shortcuts.isEmpty()) {
+                item(key = "no-pins") {
+                    Text(
+                        "No pinned folders yet. Open a folder, then tap \"Pin This Folder\".",
+                        Modifier.padding(16.dp),
+                    )
+                }
+            }
+            item(key = "rescan") {
+                BigButton("Rescan SD Cards", Modifier.padding(12.dp), outlined = true) { model.refresh() }
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.section(title: String, items: List<HubItem>) {
+    item(key = title) { HubHeader(title) }
+    val rows = items.chunked(2)
+    items(rows.size, key = { title + rows[it].first().key }) { HubRow(rows[it][0], rows[it].getOrNull(1)) }
+}
+
+/** A size that never wraps between the number and its unit. */
+private fun size(bytes: Long) = formatSize(bytes).replace(' ', '\u00A0')
+
+private fun describe(stats: FolderStats): String =
+    plural(stats.items, "item") + " | " + (if (stats.complete) "" else "Over ") + size(stats.bytes)
