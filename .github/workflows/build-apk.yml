@@ -27,9 +27,10 @@ jobs:
       - name: Copy APK to a clean root filename
         run: cp app/build/outputs/apk/debug/app-debug.apk ShopDeck-debug.apk
 
-      # GitHub still zips artifact downloads by default; the zip holds only ShopDeck-debug.apk.
-      - uses: actions/upload-artifact@v4
+      # "archive: false" (v7+) serves the file itself instead of a zip. The artifact is
+      # named after the file, and a "name" input would be ignored.
+      - uses: actions/upload-artifact@v7
         with:
-          name: ShopDeck-apk
           path: ShopDeck-debug.apk
+          archive: false
           if-no-files-found: error
