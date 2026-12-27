@@ -87,8 +87,10 @@ fun StorageScreen(model: AppViewModel) {
 
     val card = model.sdCard
     val storage = remember(model.volumes, model.refreshKey) {
-        model.volumes.map { volume ->
+        model.volumes.mapNotNull { volume ->
             val total = volume.root.totalSpace
+            // A card pulled a moment ago reports no size; show nothing rather than "0 B".
+            if (total <= 0 && volume.removable) return@mapNotNull null
             val used = total - volume.root.usableSpace
             val readOnly = if (volume.writable) "" else "  •  Read-only"
             HubItem(
@@ -128,15 +130,20 @@ fun StorageScreen(model: AppViewModel) {
         val dir = remember(pin, model.volumes, model.refreshKey) {
             pin.resolve(model.volumeRoots)?.takeIf { it.isDirectory }
         }
+        val connected = pin.volumeId in model.volumeRoots
+        val missing = if (connected) "Folder not found" else "Drive not connected"
         HubItem(
             key = pin.id,
             title = pin.displayName,
-            subtitle = if (dir == null) "Not available" else model.pinStats[pin.id]?.let(::describe) ?: "Scanning…",
+            subtitle = if (dir == null) missing else model.pinStats[pin.id]?.let(::describe) ?: "Scanning…",
             icon = Glyphs.Bookmark,
             available = dir != null,
         ) {
             if (dir != null) model.open(Screen.Folder(dir))
-            else context.toast("The folder is missing, or its SD card is not inserted.")
+            else context.toast(
+                if (connected) "This folder no longer exists."
+                else "Insert or connect the drive that holds this folder.",
+            )
         }
     }
 
