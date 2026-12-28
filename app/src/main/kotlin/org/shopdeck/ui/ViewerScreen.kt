@@ -68,6 +68,7 @@ fun ViewerScreen(model: AppViewModel, file: File) {
     when (MediaKind.of(file)) {
         MediaKind.VIDEO -> VideoViewer(model, file)
         MediaKind.PDF -> PdfViewer(model, file)
+        MediaKind.TEXT -> TextViewer(model, file)
         else -> ImageViewer(model, file)
     }
 }
