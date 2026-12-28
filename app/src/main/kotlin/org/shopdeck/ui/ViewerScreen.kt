@@ -4,6 +4,8 @@
  */
 package org.shopdeck.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import android.app.Activity
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -207,7 +209,9 @@ private fun ImageViewer(model: AppViewModel, file: File) {
             if (file in found) found else listOf(file)
         }
     }
-    var controls by remember { mutableStateOf(true) }
+    // The picture opens clean; a tap brings up the controls, and they leave again on their own.
+    var controls by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     val images = siblings
     if (images == null) {
         MediaStage(model, file, file.name, controls, bottomControls = {}) { Text("Loading…") }
@@ -218,11 +222,20 @@ private fun ImageViewer(model: AppViewModel, file: File) {
     val current = images[pager.currentPage.coerceIn(0, images.lastIndex)]
     val zoom = remember(current) { ZoomState() }
 
+    // Swiping to another picture or zooming starts the countdown again.
+    LaunchedEffect(controls, busy, current, zoom.scale) {
+        if (controls && !busy) {
+            delay(HIDE_CONTROLS_AFTER)
+            controls = false
+        }
+    }
+
     MediaStage(
         model,
         current,
         "${current.name}  (${pager.currentPage + 1}/${images.size})",
         controls,
+        onBusy = { busy = it },
         canPrint = true,
         bottomControls = {
             Row(
