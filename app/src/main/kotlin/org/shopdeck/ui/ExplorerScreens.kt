@@ -154,7 +154,6 @@ fun FolderScreen(model: AppViewModel, dir: File) {
                 hasFiles = selected.any { it.isFile },
                 onSelectAll = { selected = selectable.toSet() },
                 onDeselectAll = { selected = emptySet() },
-                onDone = { stopSelecting() },
                 onCopyToSd = { pickingSd = true },
                 onTransfer = { mode ->
                     model.pending = PendingTransfer(selected.toList(), mode)
@@ -338,7 +337,6 @@ fun SelectionBar(
     hasFiles: Boolean,
     onSelectAll: () -> Unit,
     onDeselectAll: () -> Unit,
-    onDone: () -> Unit,
     onCopyToSd: () -> Unit,
     onTransfer: (TransferMode) -> Unit,
     onShare: () -> Unit,
@@ -380,9 +378,12 @@ fun SelectionBar(
                         BigButton("Wi-Fi Drop", enabled = hasFiles, outlined = true, onClick = onShare)
                     }
                 }
-                BigButton("Select All", enabled = canSelect && !allSelected, outlined = true, onClick = onSelectAll)
-                BigButton("Deselect All", enabled = count > 0, outlined = true, onClick = onDeselectAll)
-                BigButton("Done", outlined = true, onClick = onDone)
+                BigButton(
+                    if (allSelected) "Deselect All" else "Select All",
+                    enabled = canSelect,
+                    outlined = true,
+                    onClick = if (allSelected) onDeselectAll else onSelectAll,
+                )
             }
         }
     }
@@ -424,6 +425,8 @@ fun FileRow(
     checked: Boolean = false,
     onCheck: ((Boolean) -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    /** A control at the end of the row. */
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -441,6 +444,7 @@ fun FileRow(
             Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
         }
+        trailing?.invoke()
     }
     HorizontalDivider()
 }

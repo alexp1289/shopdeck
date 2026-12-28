@@ -30,15 +30,17 @@ fun RecentScreen(model: AppViewModel) {
         }
     }
 
-    ShopDeckScreenFrame("Recent Files", model) {
-        val found = files
-        if (!found.isNullOrEmpty() && Feature.WIFI_DROP in model.features) {
-            ShopDeckSectionCard(Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = ScreenPadding)) {
-                ButtonBar {
-                    BigButton("Wi-Fi Drop Newest 20", outlined = true) { model.chooseShare(found.take(20)) }
-                }
+    ShopDeckScreenFrame(
+        "Recent Files",
+        model,
+        actions = {
+            val newest = files.orEmpty().take(20)
+            if (newest.isNotEmpty() && Feature.WIFI_DROP in model.features) {
+                TopBarAction("Wi-Fi Drop") { model.chooseShare(newest) }
             }
-        }
+        },
+    ) {
+        val found = files
         ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when {
                 found == null -> Text("Scanning folder shortcuts…", Modifier.padding(24.dp))

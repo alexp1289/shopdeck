@@ -37,10 +37,12 @@ fun ShopDeckScreenFrame(
     model: AppViewModel,
     onBack: () -> Unit = { model.back() },
     bottomBar: (@Composable () -> Unit)? = null,
+    /** Extra buttons in the top bar. */
+    actions: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        TopBar(title, model, onBack)
+        TopBar(title, model, onBack, actions)
         HorizontalDivider(thickness = Hairline)
         Column(
             Modifier.weight(1f).fillMaxWidth(),

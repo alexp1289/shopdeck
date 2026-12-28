@@ -103,7 +103,6 @@ fun MediaScreen(model: AppViewModel) {
                 hasFiles = selected.isNotEmpty(),
                 onSelectAll = { selected = selected + visible },
                 onDeselectAll = { selected = emptySet() },
-                onDone = { stopSelecting() },
                 onCopyToSd = { pickingSd = true },
                 onTransfer = { mode ->
                     model.pending = PendingTransfer(selected.toList(), mode)
@@ -124,19 +123,16 @@ fun MediaScreen(model: AppViewModel) {
         model,
         onBack = { if (selecting) stopSelecting() else model.back() },
         bottomBar = selectionBar,
+        actions = {
+            TopBarAction(if (selecting) "Cancel" else "Select") {
+                if (selecting) stopSelecting() else selecting = true
+            }
+        },
     ) {
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
-            ButtonBar {
-                ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
-            }
-            if (all != null && all.size >= MEDIA_LIMIT) {
-                Text("Showing the newest $MEDIA_LIMIT files.", Modifier.padding(horizontal = 16.dp))
-            }
+        if (all != null && all.size >= MEDIA_LIMIT) {
+            Text("Showing the newest $MEDIA_LIMIT files.", Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
         }
-        ShopDeckSectionCard(
-            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
-                .weight(1f, fill = false),
-        ) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when {
                 all == null -> Text("Scanning…", Modifier.padding(24.dp))
                 shown.isEmpty() -> Text("No ${category.title.lowercase()} yet.", Modifier.padding(24.dp))

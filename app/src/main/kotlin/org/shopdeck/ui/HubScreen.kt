@@ -168,7 +168,9 @@ fun HomeScreen(model: AppViewModel) {
             }
             item(key = "storage") {
                 ShopDeckSectionCard {
-                    HubHeader("Storage")
+                    HubHeader("Storage") {
+                        TextButton({ model.refresh() }, Modifier.heightIn(min = 48.dp)) { Text("Rescan") }
+                    }
                     HubGrid(storage)
                 }
             }
@@ -206,16 +208,15 @@ fun HomeScreen(model: AppViewModel) {
                 item(key = "network") {
                     // Kept apart from Storage: a NAS is not a mounted drive.
                     ShopDeckSectionCard {
-                        HubHeader("Network Storage")
                         HubRow(
-                            HubItem("nas", "NAS Backup", "Back up to a shared folder", Glyphs.Nas) { model.openNas() },
+                            HubItem("nas", "Network Storage", "Back up to a shared folder", Glyphs.Nas) {
+                                model.openNas()
+                            },
                             null,
+                            fill = true,
                         )
                     }
                 }
-            }
-            item(key = "rescan") {
-                BigButton("Rescan SD Cards", outlined = true) { model.refresh() }
             }
         }
     }
