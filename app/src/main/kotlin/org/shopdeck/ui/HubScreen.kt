@@ -202,6 +202,18 @@ fun HomeScreen(model: AppViewModel) {
                     }
                 }
             }
+            if (Feature.NETWORK in model.features) {
+                item(key = "network") {
+                    // Kept apart from Storage: a NAS is not a mounted drive.
+                    ShopDeckSectionCard {
+                        HubHeader("Network Storage")
+                        HubRow(
+                            HubItem("nas", "NAS Backup", "Back up to a shared folder", Glyphs.Nas) { model.openNas() },
+                            null,
+                        )
+                    }
+                }
+            }
             item(key = "rescan") {
                 BigButton("Rescan SD Cards", outlined = true) { model.refresh() }
             }

@@ -17,7 +17,12 @@ enum class TransferMode { COPY, MOVE }
 enum class Verify { SIZE, SHA256 }
 enum class Resolution { OVERWRITE, SKIP, KEEP_BOTH, CANCEL }
 data class Decision(val resolution: Resolution, val applyToAll: Boolean = false)
-data class Conflict(val source: File, val target: File)
+data class Conflict(
+    val source: File,
+    val target: File,
+    val targetLocation: String = target.parent.orEmpty(),
+    val targetSize: Long = target.length(),
+)
 data class Progress(val name: String, val bytesDone: Long, val bytesTotal: Long)
 data class Failure(val path: String, val reason: String)
 data class TransferReport(

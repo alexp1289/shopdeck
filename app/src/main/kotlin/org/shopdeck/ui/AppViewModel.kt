@@ -24,6 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
+import org.shopdeck.wifi.LanKeepAlive
+import org.shopdeck.nas.SmbFs
+import org.shopdeck.nas.NasStore
+import org.shopdeck.nas.NasProfile
+import org.shopdeck.nas.NasBackup
+import org.shopdeck.nas.BackupItem
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -50,6 +57,9 @@ sealed interface Screen {
     data object WifiDrop : Screen
     data object Receive : Screen
     data object Settings : Screen
+    data object Nas : Screen
+    data class NasEdit(val id: String?) : Screen
+    data class NasBrowse(val id: String) : Screen
 }
 
 /** The clipboard: files to be copied or moved into whichever folder they are pasted in. */
@@ -61,11 +71,18 @@ enum class Feature(val label: String) {
     VAULT("APK Vault"),
     WIFI_DROP("Wi-Fi Drop"),
     RECEIVE("Scan to Receive"),
+    NETWORK("Network Storage"),
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     val pins = PinRepository(File(app.filesDir, "pins.json"))
+
+    val nas = NasStore(app)
+
+    /** The files waiting for a NAS destination, or null to offer categories and folder shortcuts. */
+    var nasSelection by mutableStateOf<List<File>?>(null)
+        private set
 
     private val stack = mutableStateListOf<Screen>(Screen.Home)
     val screen: Screen get() = stack.last()
@@ -239,6 +256,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val message = runCatching { pins.import(file, replace) }
             .fold({ "Restore complete. You now have ${plural(it, "folder shortcut")}." }, { "Restore failed: ${it.message.orEmpty().asSentence()}" })
         getApplication<Application>().toast(message)
+    }
+
+    // ---- Network Storage ----
+
+    fun openNas(selection: List<File>? = null) {
+        nasSelection = selection
+        open(Screen.Nas)
+    }
+
+    /** Sends whatever [items] collects into [folder]. [what] names it in the progress dialog. */
+    fun startNasBackup(profile: NasProfile, folder: String, what: String, items: () -> List<BackupItem>) {
+        val app = getApplication<Application>()
+        val password = nas.password(profile.id)
+        val verify = if (verifyChecksum) Verify.SHA256 else Verify.SIZE
+        val title = "Backing up $what"
+        val started = TransferManager.startJob(app, title, profile.location(folder)) { listener ->
+            // Keeps the Wi-Fi radio awake with the screen off.
+            val hold = LanKeepAlive.acquire(app)
+            try {
+                val files = items()
+                if (files.isEmpty()) throw IOException("There are no files to back up.")
+                SmbFs.connect(profile, password).use {
+                    NasBackup(it, profile::location).run(files, folder, verify, listener)
+                }
+            } finally {
+                hold.release()
+            }
+        }
+        if (!started) app.toast("A transfer is already running.")
     }
 
     // ---- Wi-Fi Drop ----

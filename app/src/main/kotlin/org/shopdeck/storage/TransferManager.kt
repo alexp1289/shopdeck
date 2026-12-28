@@ -41,10 +41,27 @@ object TransferManager {
         mode: TransferMode,
         verify: Verify,
     ): Boolean {
+        val verb = if (mode == TransferMode.COPY) "Copying" else "Moving"
+        return startJob(context, "$verb ${plural(sources.size, "item")}", destination.path) {
+            TransferEngine().transfer(sources, destination, mode, verify, it)
+        }
+    }
+
+    /**
+     * Runs any transfer behind the shared progress and conflict dialog, with the app held in the
+     * foreground. [destination] names the target if the whole job fails.
+     * @return false if another transfer is still running.
+     */
+    @Synchronized
+    fun startJob(
+        context: Context,
+        title: String,
+        destination: String,
+        job: suspend (TransferListener) -> TransferReport,
+    ): Boolean {
         if (busy) return false
         cancelled = false
-        val verb = if (mode == TransferMode.COPY) "Copying" else "Moving"
-        state.value = TransferState("$verb ${plural(sources.size, "item")}")
+        state.value = TransferState(title)
         val app = context.applicationContext
         app.startForegroundService(Intent(app, TransferService::class.java))
         scope.launch {
@@ -68,10 +85,10 @@ object TransferManager {
                 override fun isCancelled() = cancelled
             }
             val report = try {
-                TransferEngine().transfer(sources, destination, mode, verify, listener)
+                job(listener)
             } catch (e: Exception) {
                 // Last resort, e.g. the SD card vanished mid-walk. Originals are left in place.
-                TransferReport(0, 0, listOf(Failure(destination.path, e.toString())), false)
+                TransferReport(0, 0, listOf(Failure(destination, e.message ?: e.toString())), false)
             }
             state.value = state.value?.copy(conflict = null, report = report)
         }

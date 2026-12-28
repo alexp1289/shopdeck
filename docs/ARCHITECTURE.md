@@ -11,6 +11,10 @@ Single `app` module, one Activity, Jetpack Compose. No Google Play Services.
 | `apk`, `system` | APK inspection/backup, intents, printing, image decoding | yes |
 | `ui` | `AppViewModel` (screen stack and state), screens | yes |
 
+## Network Storage
+
+`nas` holds the backup code. `NasBackup` works against the small `RemoteFs` interface (`SmbFs` is the SMB2/SMB3 implementation, via smbj), so another protocol only needs that interface. Each file is uploaded as `.shopdeck-*.part`, verified, then renamed. `NasStore` keeps profiles in private preferences with passwords sealed by an Android Keystore AES key.
+
 ## Pinned folders
 
 ```kotlin

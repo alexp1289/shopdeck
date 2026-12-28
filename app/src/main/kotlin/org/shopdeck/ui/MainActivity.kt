@@ -113,6 +113,9 @@ class MainActivity : ComponentActivity() {
                                     Screen.WifiDrop -> WifiDropScreen(model)
                                     Screen.Receive -> ReceiveScreen(model)
                                     Screen.Settings -> SettingsScreen(model)
+                                    Screen.Nas -> NasScreen(model)
+                                    is Screen.NasEdit -> key(screen.id) { NasEditScreen(model, screen.id) }
+                                    is Screen.NasBrowse -> key(screen.id) { NasBrowseScreen(model, screen.id) }
                                 }
                             }
                         }

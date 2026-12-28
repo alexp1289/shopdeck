@@ -111,6 +111,10 @@ fun MediaScreen(model: AppViewModel) {
                     model.home() // choose the destination from there
                 },
                 onShare = { model.chooseShare(selected.toList()) },
+                onBackUp = {
+                    model.openNas(selected.toList())
+                    stopSelecting()
+                },
             )
         }
     }
