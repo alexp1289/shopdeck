@@ -4,6 +4,9 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.material3.TextField
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
@@ -28,17 +31,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -137,7 +136,7 @@ fun ReceiveScreen(model: AppViewModel) {
             CenteredPage {
                 StatusMessage(receiver)
                 receiver.busy?.let {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    FlatProgress()
                     Text(it)
                     BigButton("Cancel", outlined = true) { receiver.cancel() }
                 }
@@ -197,6 +196,7 @@ private fun FullScreenScanner(
             FilledIconButton(
                 onClick = { model.back() },
                 modifier = Modifier.align(Alignment.TopStart).size(56.dp),
+                shape = RectangleShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = Scrim,
                     contentColor = Color.White,
@@ -214,11 +214,13 @@ private fun FullScreenScanner(
                 )
             }
 
-            AssistChip(
-                onClick = onAdvanced,
-                label = { Text("Advanced ▾") },
-                modifier = Modifier.align(Alignment.BottomEnd).heightIn(min = 48.dp),
-                colors = AssistChipDefaults.assistChipColors(containerColor = Scrim, labelColor = Color.White),
+            Text(
+                "Advanced ▾",
+                Modifier.align(Alignment.BottomEnd).background(Scrim)
+                    .clickable(onClick = onAdvanced)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                color = Color.White,
             )
         }
     }
@@ -252,6 +254,7 @@ private fun ManualEntrySheet(receiver: Receiver, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = null,
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
@@ -323,7 +326,7 @@ private fun Viewfinder(onText: (String) -> Boolean, onError: () -> Unit) {
 
 @Composable
 private fun Field(label: String, value: String, type: KeyboardType, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    TextField(
         value,
         onChange,
         Modifier.fillMaxWidth(),

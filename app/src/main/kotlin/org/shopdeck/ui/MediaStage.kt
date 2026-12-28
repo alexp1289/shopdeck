@@ -34,8 +34,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -194,7 +192,7 @@ fun MediaStage(
 
 @Composable
 private fun StageButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(64.dp)) { Icon(icon, description, Modifier.size(28.dp)) }
+    FlatIconButton(icon, description, Modifier.size(64.dp), iconSize = 28.dp, onClick = onClick)
 }
 
 /** Draws under the system bars while on screen, and puts the window back on leaving. */

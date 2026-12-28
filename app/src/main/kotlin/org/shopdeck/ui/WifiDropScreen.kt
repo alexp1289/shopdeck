@@ -43,19 +43,19 @@ fun WifiDropScreen(model: AppViewModel) {
 
     ShopDeckScreenFrame("Wi-Fi Drop", model) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenPadding),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(ScreenPadding),
         ) {
-            ShopDeckSectionCard {
-                SharingPanel(model, files.size, url)
-            }
+            SharingPanel(model, files.size, url)
             if (files.isNotEmpty()) {
-                ShopDeckSectionCard {
-                    SectionTitle("Files to Share")
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        files.forEach { Text(it.name, style = MaterialTheme.typography.bodyMedium) }
-                    }
+                SectionHeader("Files to Share")
+                files.forEach {
+                    Text(
+                        it.name,
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Rule()
                 }
             }
         }

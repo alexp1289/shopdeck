@@ -4,8 +4,6 @@
  */
 package org.shopdeck.ui
 
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,23 +71,6 @@ data class HubItem(
     val onClick: () -> Unit,
 )
 
-@Composable
-fun HubHeader(title: String, action: @Composable () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            title,
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        action()
-    }
-    HorizontalDivider()
-}
-
 /** One row of the two-column grid. */
 @Composable
 fun HubRow(left: HubItem, right: HubItem?) {
@@ -98,30 +78,18 @@ fun HubRow(left: HubItem, right: HubItem?) {
         HubTile(left, Modifier.weight(1f))
         if (right != null) HubTile(right, Modifier.weight(1f)) else Box(Modifier.weight(1f))
     }
+    Rule()
 }
 
 @Composable
 private fun HubTile(item: HubItem, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.clickable(onClick = item.onClick).heightIn(min = 80.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+        modifier.clickable(onClick = item.onClick).heightIn(min = 72.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(48.dp).background(
-                if (item.available) colors.primaryContainer else colors.surfaceVariant,
-                RoundedCornerShape(15.dp),
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                item.icon,
-                null,
-                Modifier.size(26.dp),
-                tint = if (item.available) colors.onPrimaryContainer else colors.outline,
-            )
-        }
+        Icon(item.icon, null, Modifier.size(32.dp), tint = if (item.available) colors.primary else colors.outline)
         Column {
             Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(

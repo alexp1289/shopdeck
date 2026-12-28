@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -34,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -101,8 +99,7 @@ private fun ToolbarButton(
         else -> colors.primary
     }
     Column(
-        Modifier.clip(RoundedCornerShape(12.dp))
-            .background(if (active) colors.secondaryContainer else Color.Transparent)
+        Modifier.background(if (active) colors.secondaryContainer else Color.Transparent)
             .clickable(enabled = enabled, onClick = onClick)
             .heightIn(min = 52.dp)
             .widthIn(min = 60.dp)

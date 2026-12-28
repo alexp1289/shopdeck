@@ -4,13 +4,11 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.material3.TextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.graphics.Color
 import org.shopdeck.storage.FileEntry
 import org.shopdeck.storage.arranged
@@ -19,7 +17,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,8 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -200,24 +195,24 @@ fun FolderScreen(model: AppViewModel, dir: File) {
             canPin = listing is Listing.Ready,
             paste = paste,
         )
-        HorizontalDivider(thickness = Hairline)
+        Rule()
         if (searching) {
-            OutlinedTextField(
+            TextField(
                 value = query,
                 onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
                 label = { Text("Search this folder") },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                 trailingIcon = {
-                    IconButton({ if (query.isEmpty()) closeSearch() else query = "" }) {
-                        Icon(Icons.Filled.Clear, if (query.isEmpty()) "Close search" else "Clear search")
+                    FlatIconButton(Icons.Filled.Clear, if (query.isEmpty()) "Close search" else "Clear search") {
+                        if (query.isEmpty()) closeSearch() else query = ""
                     }
                 },
             )
         }
         if (model.deleting) Text("Deleting…", Modifier.padding(horizontal = 16.dp))
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+        Column(Modifier.fillMaxWidth().weight(1f)) {
             when (val state = listing) {
                 Listing.Loading -> Text("Loading…", Modifier.padding(24.dp))
                 Listing.Restricted -> Notice(
@@ -427,12 +422,12 @@ fun FileRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (onCheck != null) Checkbox(checked, onCheck, Modifier.size(56.dp))
+        if (onCheck != null) SquareCheckbox(checked, onCheck)
         if (isFolder) FolderGlyph()
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
         }
     }
-    HorizontalDivider()
+    Rule()
 }

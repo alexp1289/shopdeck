@@ -4,6 +4,9 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.TextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,12 +19,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,17 +39,15 @@ import org.shopdeck.data.PinnedFolder
 /** Actions that are not category tiles, with Settings held at the far right. */
 @Composable
 fun HomeToolbar(model: AppViewModel) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            if (Feature.WIFI_DROP in model.features) {
-                ToolbarAction("Wi-Fi Drop", Glyphs.WifiDrop) { model.open(Screen.WifiDrop) }
-            }
-            if (Feature.RECEIVE in model.features) {
-                ToolbarAction("Scan to Receive", Glyphs.Scan) { model.open(Screen.Receive) }
-            }
-            Spacer(Modifier.weight(1f))
-            ToolbarAction("Settings", Icons.Rounded.Settings) { model.open(Screen.Settings) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        if (Feature.WIFI_DROP in model.features) {
+            ToolbarAction("Wi-Fi Drop", Glyphs.WifiDrop) { model.open(Screen.WifiDrop) }
         }
+        if (Feature.RECEIVE in model.features) {
+            ToolbarAction("Scan to Receive", Glyphs.Scan) { model.open(Screen.Receive) }
+        }
+        Spacer(Modifier.weight(1f))
+        ToolbarAction("Settings", Icons.Filled.Settings) { model.open(Screen.Settings) }
     }
 }
 
@@ -67,17 +66,21 @@ private fun ToolbarAction(label: String, icon: ImageVector, onClick: () -> Unit)
 }
 
 /** A pinned folder while editing: reorder, rename or remove it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PinEditor(model: AppViewModel, pin: PinnedFolder, onRename: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(pin.displayName, style = MaterialTheme.typography.titleMedium)
-        ButtonBar {
-            BigButton("◀") { model.pins.move(pin.id, -1) }
-            BigButton("▶") { model.pins.move(pin.id, 1) }
-            BigButton("Rename", onClick = onRename)
-            BigButton("Remove Shortcut", outlined = true) { model.pins.remove(pin.id) }
-        }
+    Text(
+        pin.displayName,
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    FlowRow(Modifier.fillMaxWidth()) {
+        TextAction("◀") { model.pins.move(pin.id, -1) }
+        TextAction("▶") { model.pins.move(pin.id, 1) }
+        TextAction("Rename", onRename)
+        TextAction("Remove Shortcut") { model.pins.remove(pin.id) }
     }
+    Rule()
 }
 
 @Composable
@@ -94,7 +97,7 @@ fun TextDialog(
         title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(text, { text = it }, singleLine = true)
+                TextField(text, { text = it }, singleLine = true)
                 Text(hint)
             }
         },
