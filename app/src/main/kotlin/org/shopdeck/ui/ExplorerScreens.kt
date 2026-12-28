@@ -299,8 +299,8 @@ fun FolderScreen(model: AppViewModel, dir: File) {
     restoring?.let { file ->
         AlertDialog(
             onDismissRequest = { restoring = null },
-            title = { Text("Restore pinned folders") },
-            text = { Text("Add the pins in ${file.name} to your current ones, or replace them?") },
+            title = { Text("Restore folder shortcuts") },
+            text = { Text("Add the folder shortcuts in ${file.name} to your current ones, or replace them?") },
             confirmButton = {
                 BigButton("Add") {
                     model.restorePins(file, replace = false)
@@ -381,7 +381,7 @@ fun SelectionBar(
 }
 
 @Composable
-private fun DeleteDialog(targets: List<File>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun DeleteDialog(targets: List<File>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Are you sure?") },

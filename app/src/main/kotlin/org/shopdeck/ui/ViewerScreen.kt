@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -204,9 +206,10 @@ private fun ImageViewer(model: AppViewModel, file: File) {
             if (file in found) found else listOf(file)
         }
     }
+    var controls by remember { mutableStateOf(true) }
     val images = siblings
     if (images == null) {
-        ShopDeckScreenFrame(file.name, model) { Text("Loading…", Modifier.padding(24.dp)) }
+        MediaStage(model, file, file.name, controls, bottomControls = {}) { Text("Loading…") }
         return
     }
 
@@ -214,37 +217,40 @@ private fun ImageViewer(model: AppViewModel, file: File) {
     val current = images[pager.currentPage.coerceIn(0, images.lastIndex)]
     val zoom = remember(current) { ZoomState() }
 
-    val zoomBar: @Composable () -> Unit = {
-        ButtonBar {
-            BigButton("Zoom −", enabled = zoom.scale > 1f, outlined = true) {
-                zoom.change(1f / 1.5f)
-            }
-            BigButton("Fit", enabled = zoom.scale > 1f, outlined = true) { zoom.reset() }
-            BigButton("Zoom +", enabled = zoom.scale < MAX_ZOOM, outlined = true) {
-                zoom.change(1.5f)
-            }
-        }
-    }
-
-    ShopDeckScreenFrame(
-        "${current.name}  (${pager.currentPage + 1}/${images.size})",
+    MediaStage(
         model,
-        bottomBar = zoomBar,
+        current,
+        "${current.name}  (${pager.currentPage + 1}/${images.size})",
+        controls,
+        canPrint = true,
+        bottomControls = {
+            Row(
+                Modifier.padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BigButton("Zoom −", enabled = zoom.scale > 1f, outlined = true) { zoom.change(1f / 1.5f) }
+                BigButton("Fit", enabled = zoom.scale > 1f, outlined = true) { zoom.reset() }
+                BigButton("Zoom +", enabled = zoom.scale < MAX_ZOOM, outlined = true) { zoom.change(1.5f) }
+            }
+        },
     ) {
-        ViewerActions(model, current) { PrintButtons(current) }
         HorizontalPager(
             pager,
-            Modifier.weight(1f).clipToBounds(),
+            Modifier.fillMaxSize().clipToBounds(),
             userScrollEnabled = zoom.scale == 1f,
             key = { images[it].path },
         ) { index ->
-            ZoomableImage(images[index], if (images[index] == current) zoom else remember { ZoomState() })
+            ZoomableImage(
+                images[index],
+                if (images[index] == current) zoom else remember { ZoomState() },
+                onTap = { controls = !controls },
+            )
         }
     }
 }
 
 @Composable
-private fun ZoomableImage(file: File, zoom: ZoomState) {
+private fun ZoomableImage(file: File, zoom: ZoomState, onTap: () -> Unit) {
     val image by produceState<Result<Bitmap?>?>(null, file) {
         value = withContext(Dispatchers.IO) { runCatching { decodeImage(file, MAX_RENDER_WIDTH) } }
     }
@@ -254,10 +260,14 @@ private fun ZoomableImage(file: File, zoom: ZoomState) {
             .onSizeChanged { zoom.size = it }
             .zoomAndPan(zoom)
             .pointerInput(zoom) {
-                detectTapGestures(onDoubleTap = {
-                    if (zoom.scale > 1f) zoom.reset()
-                    else zoom.change(2f)
-                })
+                detectTapGestures(
+                    onTap = { onTap() },
+                    onDoubleTap = { at ->
+                        // Zooms into the spot that was tapped.
+                        if (zoom.scale > 1f) zoom.reset()
+                        else zoom.change(2.5f, centroid = at - Offset(size.width / 2f, size.height / 2f))
+                    },
+                )
             },
         contentAlignment = Alignment.Center,
     ) {

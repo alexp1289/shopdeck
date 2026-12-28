@@ -5,7 +5,6 @@
 package org.shopdeck.ui
 
 import androidx.compose.foundation.layout.widthIn
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,24 +41,19 @@ fun SettingsScreen(model: AppViewModel) {
                         ToggleChip(mode.label, model.themeMode == mode) { model.updateThemeMode(mode) }
                     }
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    Toggle("Use wallpaper colors (lower contrast)", model.dynamicColor) {
-                        model.updateDynamicColor(it)
-                    }
-                }
             }
             Section("Transfers") {
                 Toggle("Verify with SHA-256 checksum (size is always checked)", model.verifyChecksum) {
                     model.updateVerifyChecksum(it)
                 }
             }
-            Section("Pinned Folder Backup") {
+            Section("Folder Shortcut Backup") {
                 Text(
                     "Backups are saved in ${model.backupDir.path}. Tap Restore, then choose a backup file.",
                     Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
                 ButtonBar {
-                    BigButton("Back Up Pins") { model.backupPins() }
+                    BigButton("Back Up Shortcuts") { model.backupPins() }
                     BigButton("Restore…", outlined = true) {
                         model.backupDir.mkdirs()
                         model.open(Screen.Folder(model.backupDir))

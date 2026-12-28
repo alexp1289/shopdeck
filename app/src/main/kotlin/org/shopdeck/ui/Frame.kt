@@ -28,7 +28,7 @@ val ScreenPadding = 12.dp
 val Hairline = 1.dp
 
 /**
- * Every screen except the full-screen scanner and onboarding: the top bar, the content and an
+ * Every screen except the full-screen scanner and media viewers, and onboarding: the top bar, the content and an
  * optional bottom bar, divided by hairlines.
  */
 @Composable
@@ -36,16 +36,12 @@ fun ShopDeckScreenFrame(
     title: String,
     model: AppViewModel,
     onBack: () -> Unit = { model.back() },
-    /** False gives the content the whole height, e.g. full-screen video. */
-    showTopBar: Boolean = true,
     bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        if (showTopBar) {
-            TopBar(title, model, onBack)
-            HorizontalDivider(thickness = Hairline)
-        }
+        TopBar(title, model, onBack)
+        HorizontalDivider(thickness = Hairline)
         Column(
             Modifier.weight(1f).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -4,12 +4,12 @@
  */
 package org.shopdeck.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -40,9 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,6 +88,10 @@ fun TopBar(
     actions: @Composable () -> Unit = {},
 ) {
     TopAppBar(
+        // MainActivity already keeps every screen clear of the status bar; adding it again here
+        // left a second, empty strip above the title.
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        expandedHeight = 56.dp,
         title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (model.canGoBack) {
@@ -128,11 +129,7 @@ fun FolderGlyph(
     modifier: Modifier = Modifier.size(40.dp),
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    Canvas(modifier) {
-        val radius = CornerRadius(size.width * 0.08f)
-        drawRoundRect(color, Offset(0f, size.height * 0.12f), Size(size.width * 0.45f, size.height * 0.3f), radius)
-        drawRoundRect(color, Offset(0f, size.height * 0.24f), Size(size.width, size.height * 0.64f), radius)
-    }
+    Icon(Glyphs.Folder, null, modifier, tint = color)
 }
 
 fun formatSize(bytes: Long): String = when {

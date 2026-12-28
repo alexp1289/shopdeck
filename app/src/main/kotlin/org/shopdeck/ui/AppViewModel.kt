@@ -109,8 +109,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.SYSTEM,
     )
         private set
-    var dynamicColor by mutableStateOf(prefs.getBoolean("dynamicColor", false))
-        private set
 
     /** True while the camera viewfinder is in front of the user. */
     var scannerActive by mutableStateOf(false)
@@ -133,11 +131,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun updateThemeMode(mode: ThemeMode) {
         prefs.edit().putString("theme", mode.name).apply()
         themeMode = mode
-    }
-
-    fun updateDynamicColor(on: Boolean) {
-        prefs.edit().putBoolean("dynamicColor", on).apply()
-        dynamicColor = on
     }
 
     fun open(screen: Screen) {
@@ -177,8 +170,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val pin = PinnedFolder.fromDirectory(dir, volumeRoots)
         val message = when {
             pin == null -> "This folder is not on a known storage volume."
-            pins.add(pin) -> "Pinned ${pin.displayName}."
-            else -> "This folder is already pinned."
+            pins.add(pin) -> "Added folder shortcut for ${pin.displayName}."
+            else -> "This folder already has a shortcut."
         }
         getApplication<Application>().toast(message)
     }
@@ -240,7 +233,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restorePins(file: File, replace: Boolean) {
         val message = runCatching { pins.import(file, replace) }
-            .fold({ "Restore complete. You now have ${plural(it, "pinned folder")}." }, { "Restore failed: ${it.message.orEmpty().asSentence()}" })
+            .fold({ "Restore complete. You now have ${plural(it, "folder shortcut")}." }, { "Restore failed: ${it.message.orEmpty().asSentence()}" })
         getApplication<Application>().toast(message)
     }
 
