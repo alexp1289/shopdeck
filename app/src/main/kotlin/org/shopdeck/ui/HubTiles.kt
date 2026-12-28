@@ -58,6 +58,9 @@ object Glyphs {
     val Select = glyph("M3 3h18v18H3zM5 5v14h14V5zM7 12l1.5-1.5 2.5 2.5 4.5-4.5L17 10l-6 6z")
     val NewFolder = glyph("M2 5h8l2 2h10v12H2zM13 9v3h-3v2h3v3h2v-3h3v-2h-3V9z")
     val Pin = glyph("M7 3h10v2h-1v6l3 3v2h-6v6h-2v-6H5v-2l3-3V5H7z")
+    val Pause = glyph("M6 5h4v14H6zM14 5h4v14h-4z")
+    val Rewind = glyph("M11.5 6v12L3 12zM21 6v12l-8.5-6z")
+    val FastForward = glyph("M3 6l8.5 6L3 18zM12.5 6l8.5 6-8.5 6z")
     val Paste = glyph("M9 2h6v2h4v18H5V4h4zM9 6H7v14h10V6h-2v2H9z")
     val Bookmark = glyph("M6 3h12v18l-6-3-6 3zM8 5v13l4-2 4 2V5z")
 }

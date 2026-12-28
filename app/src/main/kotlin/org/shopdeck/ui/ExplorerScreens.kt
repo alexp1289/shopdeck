@@ -381,7 +381,7 @@ fun SelectionBar(
 }
 
 @Composable
-private fun DeleteDialog(targets: List<File>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun DeleteDialog(targets: List<File>, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Are you sure?") },
