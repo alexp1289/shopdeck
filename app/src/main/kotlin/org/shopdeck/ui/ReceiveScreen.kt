@@ -231,7 +231,6 @@ private fun DrawBehindSystemBars(model: AppViewModel) {
     DisposableEffect(window) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
 
-        WindowCompat.setDecorFitsSystemWindows(window, false)
         // A faint shade and white icons keep the clock and Back button readable over any picture.
         window.statusBarColor = Scrim.toArgb()
         window.navigationBarColor = Scrim.toArgb()
@@ -241,7 +240,6 @@ private fun DrawBehindSystemBars(model: AppViewModel) {
 
         onDispose {
             model.fullBleed = false
-            WindowCompat.setDecorFitsSystemWindows(window, true)
         }
     }
 }

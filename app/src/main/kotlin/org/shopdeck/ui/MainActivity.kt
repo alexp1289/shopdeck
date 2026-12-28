@@ -58,6 +58,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The app alone keeps clear of the system bars and camera cutout. If Android also fits the
+        // window, some phones get that space twice at the top.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             ShopDeckTheme(model.themeMode) {
                 val background = MaterialTheme.colorScheme.surface

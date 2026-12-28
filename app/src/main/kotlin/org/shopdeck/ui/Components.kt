@@ -88,8 +88,7 @@ fun TopBar(
     actions: @Composable () -> Unit = {},
 ) {
     TopAppBar(
-        // MainActivity already keeps every screen clear of the status bar; adding it again here
-        // left a second, empty strip above the title.
+        // MainActivity already keeps every screen clear of the status bar.
         windowInsets = WindowInsets(0, 0, 0, 0),
         expandedHeight = 56.dp,
         title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },

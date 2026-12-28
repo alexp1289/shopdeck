@@ -203,7 +203,6 @@ private fun ImmersiveWindow(model: AppViewModel, barsVisible: Boolean) {
     val window = (LocalContext.current as? Activity)?.window ?: return
     val bars = remember(window) { WindowCompat.getInsetsController(window, window.decorView) }
     DisposableEffect(window) {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.TRANSPARENT
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
         bars.isAppearanceLightStatusBars = false
@@ -212,7 +211,6 @@ private fun ImmersiveWindow(model: AppViewModel, barsVisible: Boolean) {
         model.fullBleed = true
         onDispose {
             bars.show(WindowInsetsCompat.Type.systemBars())
-            WindowCompat.setDecorFitsSystemWindows(window, true)
             // MainActivity restores the bar colours when this clears.
             model.fullBleed = false
         }
