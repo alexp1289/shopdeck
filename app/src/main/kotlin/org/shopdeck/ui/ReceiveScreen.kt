@@ -145,7 +145,7 @@ fun ReceiveScreen(model: AppViewModel) {
                 if (receiver.files.isNotEmpty()) {
                     Text("Save Into", style = MaterialTheme.typography.titleLarge)
                     if (folders.isEmpty()) {
-                        Text("Add a folder shortcut first: open a folder from the home screen and tap \"Add Shortcut\".")
+                        Text("Add a favorite folder first: open a folder from the home screen and tap \"Add Favorite\".")
                         BigButton("Go to Home Screen", outlined = true) { model.home() }
                     } else {
                         ButtonBar {

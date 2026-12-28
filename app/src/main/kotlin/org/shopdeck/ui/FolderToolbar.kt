@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import org.shopdeck.storage.SortOrder
 
 /**
- * The folder view's single row of actions: Sort, Search, Select, New Folder and Add Shortcut. It scrolls on
+ * The folder view's single row of actions: Sort, Search, Select, New Folder and Add Favorite. It scrolls on
  * narrow screens. [paste], when there is something to paste here, stays in view at the right.
  */
 @Composable
@@ -70,7 +70,7 @@ fun FolderToolbar(
             ToolbarButton("Search", Icons.Filled.Search, active = searching, onClick = onSearch)
             ToolbarButton("Select", Glyphs.Select, active = selecting, onClick = onSelect)
             ToolbarButton("New Folder", Glyphs.NewFolder, enabled = canCreate, onClick = onNewFolder)
-            if (onPin != null) ToolbarButton("Add Shortcut", Glyphs.Shortcut, enabled = canPin, onClick = onPin)
+            if (onPin != null) ToolbarButton("Add Favorite", Glyphs.Shortcut, enabled = canPin, onClick = onPin)
         }
         paste?.invoke()
     }

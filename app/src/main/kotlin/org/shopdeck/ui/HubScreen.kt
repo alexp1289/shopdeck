@@ -65,7 +65,7 @@ fun vaultRoots(volumes: List<Volume>, pinned: List<File>): List<File> = pinned +
     listOf(File(it.root, Environment.DIRECTORY_DOWNLOADS), File(it.root, "ShopDeck"))
 }
 
-/** The home screen: storage, categories, folder shortcuts and a bottom toolbar. */
+/** The home screen: storage, categories, favorite folders and a bottom toolbar. */
 @Composable
 fun HomeScreen(model: AppViewModel) {
     val context = LocalContext.current
@@ -188,10 +188,10 @@ fun HomeScreen(model: AppViewModel) {
             }
             item(key = "pins") {
                 ShopDeckSectionCard {
-                    HubHeader("Folder Shortcuts") {
+                    HubHeader("Favorite Folders") {
                         if (pins.isNotEmpty()) {
                             TextButton({ editing = !editing }, Modifier.heightIn(min = 48.dp)) {
-                                Text(if (editing) "Done Editing" else "Edit Shortcuts")
+                                Text(if (editing) "Done Editing" else "Edit Favorites")
                             }
                         }
                     }
@@ -202,7 +202,7 @@ fun HomeScreen(model: AppViewModel) {
                     }
                     if (pins.isEmpty()) {
                         Text(
-                            "No folder shortcuts yet. Open a folder, then tap \"Add Shortcut\".",
+                            "No favorite folders yet. Open a folder, then tap \"Add Favorite\".",
                             Modifier.padding(16.dp),
                         )
                     }
