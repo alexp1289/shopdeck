@@ -41,7 +41,7 @@ fun RecentScreen(model: AppViewModel) {
         },
     ) {
         val found = files
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+        ShopDeckListArea(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when {
                 found == null -> Text("Scanning favorite folders…", Modifier.padding(24.dp))
                 found.isEmpty() -> Text("No recent files yet.", Modifier.padding(24.dp))

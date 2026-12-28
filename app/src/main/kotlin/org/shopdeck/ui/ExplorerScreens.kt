@@ -220,7 +220,7 @@ fun FolderScreen(model: AppViewModel, dir: File) {
             )
         }
         if (model.deleting) Text("Deleting…", Modifier.padding(horizontal = 16.dp))
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+        ShopDeckListArea(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when (val state = listing) {
                 Listing.Loading -> Text("Loading…", Modifier.padding(24.dp))
                 Listing.Restricted -> Notice(
