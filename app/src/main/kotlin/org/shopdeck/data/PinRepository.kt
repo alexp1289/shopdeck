@@ -75,7 +75,7 @@ class PinRepository(private val file: File) {
     /** @return number of pins now present. */
     @Synchronized
     fun import(source: File, replace: Boolean): Int {
-        require(source.length() < 1_000_000) { "File is too large to be a pin backup." }
+        require(source.length() < 1_000_000) { "File is too large to be a folder shortcut backup." }
         val incoming = PinCodec.decode(source.readText())
         val merged = if (replace) mutableListOf() else state.value.toMutableList()
         for (pin in incoming) {

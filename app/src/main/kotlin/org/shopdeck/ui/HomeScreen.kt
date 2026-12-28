@@ -75,7 +75,7 @@ fun PinEditor(model: AppViewModel, pin: PinnedFolder, onRename: () -> Unit) {
             BigButton("◀") { model.pins.move(pin.id, -1) }
             BigButton("▶") { model.pins.move(pin.id, 1) }
             BigButton("Rename", onClick = onRename)
-            BigButton("Remove", outlined = true) { model.pins.remove(pin.id) }
+            BigButton("Remove Shortcut", outlined = true) { model.pins.remove(pin.id) }
         }
     }
 }

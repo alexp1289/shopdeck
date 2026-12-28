@@ -41,8 +41,8 @@ fun RecentScreen(model: AppViewModel) {
         }
         ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when {
-                found == null -> Text("Scanning pinned folders…", Modifier.padding(24.dp))
-                found.isEmpty() -> Text("No PDFs or images in your pinned folders.", Modifier.padding(24.dp))
+                found == null -> Text("Scanning folder shortcuts…", Modifier.padding(24.dp))
+                found.isEmpty() -> Text("No PDFs or images in your folder shortcuts.", Modifier.padding(24.dp))
                 else -> LazyColumn {
                     items(found, key = { it.path }) { file ->
                         val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
