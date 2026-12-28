@@ -70,7 +70,7 @@ private fun SharingPanel(model: AppViewModel, fileCount: Int, address: String?) 
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (fileCount == 0) {
-            Text("Select files in a folder or in Recent Reports, then tap \"Wi-Fi Drop\".")
+            Text("Select files in a folder or in Recent Files, then tap \"Wi-Fi Drop\".")
             if (Feature.RECEIVE in model.features) {
                 BigButton("Scan to Receive", outlined = true) { model.open(Screen.Receive) }
             }

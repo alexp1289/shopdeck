@@ -56,7 +56,7 @@ sealed interface Screen {
 data class PendingTransfer(val sources: List<File>, val mode: TransferMode)
 
 enum class Feature(val label: String) {
-    RECENT("Recent Reports"),
+    RECENT("Recent Files"),
     MEDIA("Media Browser"),
     VAULT("APK Vault"),
     WIFI_DROP("Wi-Fi Drop"),
