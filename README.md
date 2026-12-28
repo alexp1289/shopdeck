@@ -40,7 +40,7 @@ Local storage, removable SD cards, mounted USB OTG drives/readers and Local Wi-F
 
 - The SD card shortcut identifies the card by the name Android gives it; volumes named "USB" are ignored.
 - Video codecs depend on the device; some MKV files or HEVC recordings may not play.
-- Documents, Images and Videos list the folders that hold files. They take everything in the usual Android folders and folder shortcuts, pictures and videos in screenshot folders anywhere on internal storage, and documents in report folders or loose at the top. Artwork folders, Autel's vehicle software and images under 20 KB are left out. SD cards and USB drives are searched only where a shortcut points. A folder can be hidden from these views, with its subfolders, without touching its files
+- Documents, Images and Videos list the folders that hold files. They take everything in the usual Android folders and folder shortcuts, pictures and videos in screenshot folders anywhere on internal storage, documents in report folders or loose at the top, and what Autel's software saves in Scan/Data. Artwork folders, Autel's vehicle software and images under 20 KB are left out. SD cards and USB drives are searched only where a shortcut points. A folder can be hidden from these views, with its subfolders, without touching its files
 - `Android/data` and `Android/obb` are blocked by Android 11+. ShopDeck shows "Restricted by Android OS".
 - Android 10 does not allow writing to a removable SD card by file path, so SD cards are read-only there.
 - Printing needs a print service on the device (normally AOSP's *Default Print Service*, which supports IPP over Wi-Fi). If the manufacturer removed it, no printers will appear.

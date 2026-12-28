@@ -30,6 +30,7 @@ class CategoryScanTest {
             "internal/Download/a/b/c/d/e/f/deep.txt",
             "internal/loose.pdf",
             "internal/Scan/Data/PDF/autel.pdf",
+            "internal/Scan/Data/Image/saved.jpg",
             "internal/MaxiSysData/Shoot/shot.png",
             "internal/cnlaunch/X431/shoot/launch.jpg",
             "internal/UnknownVendor/data/Reports/unknown.pdf",

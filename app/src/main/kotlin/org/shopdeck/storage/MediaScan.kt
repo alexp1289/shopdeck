@@ -20,7 +20,8 @@ data class MediaFolder(val dir: File, val count: Int, val size: Long, val newest
  * - everything in the usual Android folders and in folder shortcuts;
  * - pictures and videos in screenshot and screen recording folders, at any depth;
  * - documents (PDF, office and CSV files) in report folders, at any depth, or loose at the top of
- *   internal storage.
+ *   internal storage;
+ * - pictures, videos and documents in Scan/Data, where Autel's software saves the user's work.
  *
  * SD cards and USB drives are searched only where a shortcut points. Hidden files, links,
  * restricted folders, split-APK backups, artwork folders and Autel's vehicle software are skipped,
@@ -71,12 +72,13 @@ object MediaScan {
             // Autel keeps its software for each car make here: thousands of pictures and manuals.
             if (parent.depth == 1 && name == "vehicle" && parent.dir.name.equals("scan", ignoreCase = true)) return null
         }
+        val autelData = parent.depth == 1 && name == "data" && parent.dir.name.equals("scan", ignoreCase = true)
         return Folder(
             dir,
             parent.depth + 1,
             takeAll = parent.takeAll || (parent.depth == 0 && name in COMMON),
-            captures = parent.captures || name in CAPTURES,
-            reports = parent.reports || name in REPORTS,
+            captures = parent.captures || name in CAPTURES || autelData,
+            reports = parent.reports || name in REPORTS || autelData,
             shortcut = parent.shortcut,
         )
     }
