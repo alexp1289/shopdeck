@@ -350,7 +350,7 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
             Text(profile.location(path))
             if (chosen == null) {
                 Text(
-                    "Categories include all of internal storage and your folder shortcuts. " +
+                    "Categories include common folders, diagnostic reports and your folder shortcuts. " +
                         "Hidden folders are left out.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
