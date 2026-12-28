@@ -109,8 +109,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.SYSTEM,
     )
         private set
-    var dynamicColor by mutableStateOf(prefs.getBoolean("dynamicColor", false))
-        private set
 
     /** True while the camera viewfinder is in front of the user. */
     var scannerActive by mutableStateOf(false)
@@ -133,11 +131,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun updateThemeMode(mode: ThemeMode) {
         prefs.edit().putString("theme", mode.name).apply()
         themeMode = mode
-    }
-
-    fun updateDynamicColor(on: Boolean) {
-        prefs.edit().putBoolean("dynamicColor", on).apply()
-        dynamicColor = on
     }
 
     fun open(screen: Screen) {

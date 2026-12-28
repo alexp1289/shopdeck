@@ -84,7 +84,7 @@ fun MediaStage(
     content: @Composable BoxScope.() -> Unit,
 ) {
     ImmersiveWindow(model, controlsVisible)
-    ShopDeckTheme(ThemeMode.DARK, dynamicColor = false) {
+    ShopDeckTheme(ThemeMode.DARK) {
         val context = LocalContext.current
         var menuOpen by remember { mutableStateOf(false) }
         var confirmingDelete by remember { mutableStateOf<File?>(null) }

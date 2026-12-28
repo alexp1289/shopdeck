@@ -5,7 +5,6 @@
 package org.shopdeck.ui
 
 import androidx.compose.foundation.layout.widthIn
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,11 +39,6 @@ fun SettingsScreen(model: AppViewModel) {
                 ButtonBar {
                     ThemeMode.entries.forEach { mode ->
                         ToggleChip(mode.label, model.themeMode == mode) { model.updateThemeMode(mode) }
-                    }
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    Toggle("Use wallpaper colors (lower contrast)", model.dynamicColor) {
-                        model.updateDynamicColor(it)
                     }
                 }
             }

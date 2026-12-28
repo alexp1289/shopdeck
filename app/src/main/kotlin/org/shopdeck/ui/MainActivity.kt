@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            ShopDeckTheme(model.themeMode, model.dynamicColor) {
+            ShopDeckTheme(model.themeMode) {
                 val background = MaterialTheme.colorScheme.surface
                 LaunchedEffect(background, model.fullBleed) {
                     // The scanner colours the bars itself; this puts them back when it closes.
