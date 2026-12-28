@@ -47,7 +47,7 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val SKIP_MILLIS = 10_000
-private const val HIDE_CONTROLS_AFTER = 4_000L
+internal const val HIDE_CONTROLS_AFTER = 4_000L
 
 private fun clock(millis: Int): String {
     val s = millis / 1000
@@ -66,7 +66,7 @@ fun VideoViewer(model: AppViewModel, file: File) {
     var duration by remember(file) { mutableStateOf(0) }
     var scrub by remember(file) { mutableStateOf<Float?>(null) }
     var failed by remember(file) { mutableStateOf(false) }
-    var controls by remember { mutableStateOf(true) }
+    var controls by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var touches by remember { mutableStateOf(0) } // restarts the auto-hide countdown
 
