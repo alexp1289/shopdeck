@@ -310,7 +310,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun backupPins() {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val target = File(backupDir, "shopdeck-pins-$stamp.json")
+        val target = File(backupDir, "shopdeck-favorites-$stamp.json")
         val message = runCatching { pins.exportTo(target) }
             .fold({ "Backup saved to ${target.path}." }, { "Backup failed: ${it.message.orEmpty().asSentence()}" })
         getApplication<Application>().toast(message)
