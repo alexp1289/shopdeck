@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -27,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -124,19 +126,17 @@ fun MediaScreen(model: AppViewModel) {
         model,
         onBack = { if (selecting) stopSelecting() else model.back() },
         bottomBar = selectionBar,
+        actions = {
+            TextButton(
+                onClick = { if (selecting) stopSelecting() else selecting = true },
+                modifier = Modifier.heightIn(min = 56.dp),
+            ) { Text(if (selecting) "Cancel" else "Select") }
+        },
     ) {
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
-            ButtonBar {
-                ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
-            }
-            if (all != null && all.size >= MEDIA_LIMIT) {
-                Text("Showing the newest $MEDIA_LIMIT files.", Modifier.padding(horizontal = 16.dp))
-            }
+        if (all != null && all.size >= MEDIA_LIMIT) {
+            Text("Showing the newest $MEDIA_LIMIT files.", Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
         }
-        ShopDeckSectionCard(
-            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
-                .weight(1f, fill = false),
-        ) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when {
                 all == null -> Text("Scanning…", Modifier.padding(24.dp))
                 shown.isEmpty() -> Text("No ${category.title.lowercase()} yet.", Modifier.padding(24.dp))

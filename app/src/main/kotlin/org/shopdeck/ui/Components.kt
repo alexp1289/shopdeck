@@ -84,7 +84,7 @@ fun TopBar(
     title: String,
     model: AppViewModel,
     onBack: () -> Unit = { model.back() },
-    /** Extra buttons at the far right. */
+    /** Extra buttons at the right, before Home. */
     actions: @Composable () -> Unit = {},
 ) {
     TopAppBar(
@@ -100,10 +100,10 @@ fun TopBar(
             }
         },
         actions = {
+            actions()
             if (model.canGoBack) {
                 IconButton({ model.home() }, Modifier.size(56.dp)) { Icon(Icons.Filled.Home, "Home") }
             }
-            actions()
         },
     )
 }
