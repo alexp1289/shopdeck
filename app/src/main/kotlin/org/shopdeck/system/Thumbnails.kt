@@ -40,6 +40,6 @@ object Thumbnails {
                 it.close()
             }
         }
-        null -> null
+        MediaKind.TEXT, MediaKind.OFFICE, null -> null
     }
 }

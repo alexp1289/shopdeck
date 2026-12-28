@@ -6,13 +6,20 @@ package org.shopdeck.storage
 
 import java.io.File
 
-/** What ShopDeck can show itself. */
+/** The kinds of file the category screens list. */
 enum class MediaKind(val extensions: Set<String>) {
     PHOTO(setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")),
     VIDEO(setOf("mp4", "mkv", "3gp", "webm")),
-    PDF(setOf("pdf"));
+    PDF(setOf("pdf")),
+    TEXT(setOf("txt", "log", "csv", "md")),
+    /** Listed with documents, but opened by another app. */
+    OFFICE(setOf("doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf"));
+
+    val opensInApp: Boolean get() = this != OFFICE
 
     companion object {
+        val DOCUMENTS = setOf(PDF, TEXT, OFFICE)
+
         val ALL_EXTENSIONS: Set<String> = entries.flatMap { it.extensions }.toSet()
 
         fun of(file: File): MediaKind? {

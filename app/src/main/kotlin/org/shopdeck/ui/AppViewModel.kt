@@ -93,8 +93,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // Kept here so the Media Browser is unchanged after viewing a file.
     var media by mutableStateOf<List<MediaItem>?>(null)
-    var mediaFilter by mutableStateOf(MediaFilter.ALL)
-    val mediaGrid = LazyGridState()
+    var mediaCategory by mutableStateOf(MediaCategory.DOCUMENTS)
+        private set
+    var mediaGrid by mutableStateOf(LazyGridState())
+        private set
 
     // Last figures shown on the home screen, kept so they do not blank out on every visit.
     var tallies by mutableStateOf<Map<Category, Tally>?>(null)
@@ -123,8 +125,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The mounted microSD card, or null. */
     val sdCard: Volume? get() = pickSdCard(volumes, { it.removable }, { it.label })
 
-    fun openMedia(filter: MediaFilter) {
-        mediaFilter = filter
+    fun openMedia(category: MediaCategory) {
+        // Another category starts at the top.
+        if (category != mediaCategory) mediaGrid = LazyGridState()
+        mediaCategory = category
         open(Screen.Media)
     }
 

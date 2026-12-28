@@ -55,11 +55,11 @@ private fun tally(files: List<File>, capped: Boolean) = Tally(files.size, files.
 private fun tallies(volumes: List<Volume>, pinned: List<File>): Map<Category, Tally> {
     val media = FileScanner.find(mediaRoots(volumes, pinned), MediaKind.ALL_EXTENSIONS, MEDIA_LIMIT, maxEntries = 50_000)
     val byKind = media.groupBy { MediaKind.of(it) }
-    fun of(kind: MediaKind) = tally(byKind[kind].orEmpty(), media.size >= MEDIA_LIMIT)
+    fun of(vararg kinds: MediaKind) = tally(kinds.flatMap { byKind[it].orEmpty() }, media.size >= MEDIA_LIMIT)
     val apks = FileScanner.find(vaultRoots(volumes, pinned), setOf("apk"))
     val recent = FileScanner.find(pinned, FileScanner.REPORT_EXTENSIONS)
     return mapOf(
-        Category.DOCUMENTS to of(MediaKind.PDF),
+        Category.DOCUMENTS to of(*MediaKind.DOCUMENTS.toTypedArray()),
         Category.IMAGES to of(MediaKind.PHOTO),
         Category.VIDEOS to of(MediaKind.VIDEO),
         Category.APPS to tally(apks, apks.size >= 200),
@@ -126,9 +126,9 @@ fun HomeScreen(model: AppViewModel) {
             icon = category.icon(),
         ) {
             when (category) {
-                Category.DOCUMENTS -> model.openMedia(MediaFilter.PDFS)
-                Category.IMAGES -> model.openMedia(MediaFilter.PHOTOS)
-                Category.VIDEOS -> model.openMedia(MediaFilter.VIDEOS)
+                Category.DOCUMENTS -> model.openMedia(MediaCategory.DOCUMENTS)
+                Category.IMAGES -> model.openMedia(MediaCategory.IMAGES)
+                Category.VIDEOS -> model.openMedia(MediaCategory.VIDEOS)
                 Category.APPS -> model.open(Screen.Vault)
                 Category.RECENT -> model.open(Screen.Recent)
             }

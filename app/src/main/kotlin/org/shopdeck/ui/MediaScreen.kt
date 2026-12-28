@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.io.File
@@ -50,12 +51,13 @@ import org.shopdeck.storage.FileScanner
 import org.shopdeck.storage.MediaKind
 import org.shopdeck.storage.TransferMode
 import org.shopdeck.system.Thumbnails
+import org.shopdeck.system.openWithOtherApp
 
-enum class MediaFilter(val label: String, val kind: MediaKind?) {
-    ALL("All", null),
-    PHOTOS("Photos/Screenshots", MediaKind.PHOTO),
-    VIDEOS("Videos/Recordings", MediaKind.VIDEO),
-    PDFS("PDFs", MediaKind.PDF),
+/** One of the home screen's file categories, each with a screen of its own. */
+enum class MediaCategory(val title: String, val kinds: Set<MediaKind>) {
+    DOCUMENTS("Documents", MediaKind.DOCUMENTS),
+    IMAGES("Images", setOf(MediaKind.PHOTO)),
+    VIDEOS("Videos", setOf(MediaKind.VIDEO)),
 }
 
 data class MediaItem(val file: File, val kind: MediaKind, val modified: Long)
@@ -79,8 +81,9 @@ fun MediaScreen(model: AppViewModel) {
         selected = selected.filter { it.exists() }.toSet()
     }
     val all = model.media
-    val filter = model.mediaFilter
-    val shown = all.orEmpty().filter { filter.kind == null || it.kind == filter.kind }
+    val category = model.mediaCategory
+    val shown = all.orEmpty().filter { it.kind in category.kinds }
+    val context = LocalContext.current
 
     fun stopSelecting() {
         selecting = false
@@ -113,16 +116,13 @@ fun MediaScreen(model: AppViewModel) {
     }
 
     ShopDeckScreenFrame(
-        "Media Browser",
+        category.title,
         model,
         onBack = { if (selecting) stopSelecting() else model.back() },
         bottomBar = selectionBar,
     ) {
         ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
             ButtonBar {
-                MediaFilter.entries.forEach {
-                    ToggleChip(it.label, filter == it) { _ -> model.mediaFilter = it }
-                }
                 ToggleChip("Select", selecting) { if (it) selecting = true else stopSelecting() }
             }
             if (all != null && all.size >= MEDIA_LIMIT) {
@@ -135,7 +135,7 @@ fun MediaScreen(model: AppViewModel) {
         ) {
             when {
                 all == null -> Text("Scanning…", Modifier.padding(24.dp))
-                shown.isEmpty() -> Text("Nothing here yet.", Modifier.padding(24.dp))
+                shown.isEmpty() -> Text("No ${category.title.lowercase()} yet.", Modifier.padding(24.dp))
                 else -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(160.dp),
                     state = model.mediaGrid,
@@ -146,8 +146,11 @@ fun MediaScreen(model: AppViewModel) {
                     items(shown, key = { it.file.path }) { item ->
                         val checked = item.file in selected
                         MediaCell(item, selecting, checked) {
-                            if (!selecting) model.open(Screen.Viewer(item.file))
-                            else selected = if (checked) selected - item.file else selected + item.file
+                            when {
+                                selecting -> selected = if (checked) selected - item.file else selected + item.file
+                                item.kind.opensInApp -> model.open(Screen.Viewer(item.file))
+                                else -> context.openWithOtherApp(item.file)
+                            }
                         }
                     }
                 }
