@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.storage.MediaScan
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import android.os.Environment
@@ -33,7 +34,6 @@ import org.shopdeck.data.PinnedFolder
 import org.shopdeck.plural
 import org.shopdeck.storage.FileScanner
 import org.shopdeck.storage.FolderStats
-import org.shopdeck.storage.MediaKind
 import org.shopdeck.storage.Volume
 import org.shopdeck.storage.folderStats
 import org.shopdeck.system.toast
@@ -51,24 +51,15 @@ data class Tally(val count: Int, val bytes: Long, val capped: Boolean)
 
 private fun tally(files: List<File>, capped: Boolean) = Tally(files.size, files.sumOf { it.length() }, capped)
 
-/** Counts what each category's own screen would list. Blocking. */
+/** Counts the categories that are not built from the media search. Blocking. */
 private fun tallies(volumes: List<Volume>, pinned: List<File>): Map<Category, Tally> {
-    val media = FileScanner.find(mediaRoots(volumes, pinned), MediaKind.ALL_EXTENSIONS, MEDIA_LIMIT, maxEntries = 50_000)
-    val byKind = media.groupBy { MediaKind.of(it) }
-    fun of(vararg kinds: MediaKind) = tally(kinds.flatMap { byKind[it].orEmpty() }, media.size >= MEDIA_LIMIT)
     val apks = FileScanner.find(vaultRoots(volumes, pinned), setOf("apk"))
     val recent = FileScanner.find(pinned, FileScanner.REPORT_EXTENSIONS)
     return mapOf(
-        Category.DOCUMENTS to of(*MediaKind.DOCUMENTS.toTypedArray()),
-        Category.IMAGES to of(MediaKind.PHOTO),
-        Category.VIDEOS to of(MediaKind.VIDEO),
         Category.APPS to tally(apks, apks.size >= 200),
         Category.RECENT to tally(recent, recent.size >= 200),
     )
 }
-
-fun mediaRoots(volumes: List<Volume>, pinned: List<File>): List<File> =
-    volumes.flatMap { volume -> MediaKind.COMMON_FOLDERS.map { File(volume.root, it) } } + pinned
 
 fun vaultRoots(volumes: List<Volume>, pinned: List<File>): List<File> = pinned + volumes.flatMap {
     listOf(File(it.root, Environment.DIRECTORY_DOWNLOADS), File(it.root, "ShopDeck"))
@@ -94,6 +85,18 @@ fun HomeScreen(model: AppViewModel) {
         }
     }
 
+    LaunchedEffect(pins, model.volumes, model.refreshKey, model.features) {
+        if (Feature.MEDIA in model.features) model.scanMedia()
+    }
+    val media = remember(model.media, model.hiddenFolders) {
+        model.media?.let { items ->
+            MediaCategory.entries.associate { category ->
+                val files = MediaScan.visible(items, category.kinds, model.hiddenFolders)
+                category.name to Tally(files.size, files.sumOf { it.size }, capped = false)
+            }
+        }
+    }
+
     val card = model.sdCard
     val storage = remember(model.volumes, model.refreshKey) {
         model.volumes.mapNotNull { volume ->
@@ -116,7 +119,8 @@ fun HomeScreen(model: AppViewModel) {
     }
 
     val categories = Category.entries.filter { it.feature in model.features }.map { category ->
-        val tally = model.tallies?.get(category)
+        // The media categories share their names with MediaCategory.
+        val tally = if (category.feature == Feature.MEDIA) media?.get(category.name) else model.tallies?.get(category)
         HubItem(
             key = category.name,
             title = category.title,
