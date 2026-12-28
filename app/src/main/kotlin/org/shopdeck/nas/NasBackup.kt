@@ -64,13 +64,6 @@ object BackupPlan {
         }
     }
 
-    /** A category's files, keeping where each sits on its drive. [volumes] pairs a label with its root. */
-    fun category(title: String, files: List<File>, volumes: List<Pair<String, File>>) = files.map { file ->
-        val volume = volumes.firstOrNull { file.path.startsWith(it.second.path + "/") }
-        val relative = volume?.let { file.path.removePrefix(it.second.path + "/") } ?: file.name
-        val parts = listOf(title, volume?.first.orEmpty()) + relative.split('/')
-        BackupItem(file, joinPath(*parts.filter { it.isNotEmpty() }.map(::safeName).toTypedArray()))
-    }
 }
 
 /**

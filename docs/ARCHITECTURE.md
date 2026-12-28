@@ -5,7 +5,7 @@ Single `app` module, one Activity, Jetpack Compose. No Google Play Services.
 | Package | Contents | Android imports |
 |---|---|---|
 | `data` | Pin model, JSON codec, repository | none |
-| `storage` | `TransferEngine`, `Restricted`, `FileScanner`, `MediaScan` | none |
+| `storage` | `TransferEngine`, `Restricted`, `FileScanner` | none |
 | `storage` | `Volumes`, `StorageAccess`, `TransferManager`, `TransferService` | yes |
 | `wifi` | `DropServer` (plain); `WifiAddress` | partly |
 | `apk`, `system` | APK inspection/backup, intents, printing, image decoding | yes |

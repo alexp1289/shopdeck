@@ -4,12 +4,6 @@
  */
 package org.shopdeck.ui
 
-import org.shopdeck.data.PRIMARY_VOLUME
-import org.shopdeck.storage.MediaScan
-import org.shopdeck.storage.MediaItem
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.Job
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,7 +16,6 @@ import org.shopdeck.asSentence
 import android.app.Application
 import android.content.Context
 import android.os.Environment
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,9 +50,6 @@ sealed interface Screen {
     data object Home : Screen
     data class Folder(val dir: File) : Screen
     data object Recent : Screen
-    data object Media : Screen
-    data class MediaFolderFiles(val dir: File) : Screen
-    data object HiddenFolders : Screen
     data class Viewer(val file: File) : Screen
     data object Vault : Screen
     data object WifiDrop : Screen
@@ -75,7 +65,6 @@ data class PendingTransfer(val sources: List<File>, val mode: TransferMode)
 
 enum class Feature(val label: String) {
     RECENT("Recent Files"),
-    MEDIA("Media Browser"),
     VAULT("APK Vault"),
     WIFI_DROP("Wi-Fi Drop"),
     RECEIVE("Scan to Receive"),
@@ -116,27 +105,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var deleting by mutableStateOf(false)
         private set
 
-    /** Every document, picture and video found, newest first; null until something is known. */
-    var media by mutableStateOf<List<MediaItem>?>(null)
-        private set
-    var scanning by mutableStateOf(false)
-        private set
-    private var scanJob: Job? = null
-    private var scanned: Any? = null
-    private var scanComplete = false
-
-    /** Folders the user has hidden from the categories. Their files are untouched. */
-    var hiddenFolders by mutableStateOf(prefs.getStringSet("hiddenFolders", emptySet()).orEmpty().toSet())
-        private set
-
-    // Kept here so these screens are unchanged after viewing a file.
-    var mediaCategory by mutableStateOf(MediaCategory.DOCUMENTS)
-        private set
-    var mediaList by mutableStateOf(LazyListState())
-        private set
-    var mediaGrid by mutableStateOf(LazyGridState())
-        private set
-
     // Last figures shown on the home screen, kept so they do not blank out on every visit.
     var tallies by mutableStateOf<Map<Category, Tally>?>(null)
     var pinStats by mutableStateOf(emptyMap<String, FolderStats>())
@@ -163,53 +131,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The mounted microSD card, or null. */
     val sdCard: Volume? get() = pickSdCard(volumes, { it.removable }, { it.label })
-
-    fun openMedia(category: MediaCategory) {
-        // Another category starts at the top.
-        if (category != mediaCategory) mediaList = LazyListState()
-        mediaCategory = category
-        open(Screen.Media)
-    }
-
-    fun openMediaFolder(dir: File) {
-        mediaGrid = LazyGridState()
-        open(Screen.MediaFolderFiles(dir))
-    }
-
-    /** Searches again if the shortcuts, drives or files have changed since the last search. */
-    fun scanMedia() {
-        val wanted = Triple(pins.pins.value, volumes, refreshKey)
-        if (wanted == scanned) return
-        scanned = wanted
-        scanJob?.cancel()
-        val internal = volumes.firstOrNull { it.id == PRIMARY_VOLUME }?.root
-        val roots = volumeRoots
-        val shortcuts = pins.pins.value
-        scanning = true
-        scanJob = viewModelScope.launch {
-            val found = withContext(Dispatchers.IO) {
-                MediaScan.scan(
-                    internal,
-                    shortcuts.mapNotNull { it.resolve(roots) },
-                    isCancelled = { !isActive },
-                    // Only the first search shows partial results; later ones keep the last list up.
-                    onProgress = { if (!scanComplete && isActive) media = it },
-                )
-            }
-            media = found
-            scanComplete = true
-            scanning = false
-        }
-    }
-
-    fun hideFolder(dir: File) = setHidden(hiddenFolders + dir.path)
-
-    fun showFolder(path: String) = setHidden(hiddenFolders - path)
-
-    private fun setHidden(paths: Set<String>) {
-        prefs.edit().putStringSet("hiddenFolders", paths).apply()
-        hiddenFolders = paths
-    }
 
     fun updateThemeMode(mode: ThemeMode) {
         prefs.edit().putString("theme", mode.name).apply()
@@ -292,8 +213,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 clip.copy(sources = clip.sources.filter { it.exists() }).takeIf { it.sources.isNotEmpty() }
             }
             deleting = false
-            // Drop deleted files now rather than when the next search finishes.
-            media = media?.filter { it.file.exists() }
             refreshKey++
             val deleted = plural(targets.size - failed, "item")
             showMessage(if (failed == 0) "Deleted $deleted." else "Deleted $deleted. Could not delete $failed.")

@@ -110,11 +110,6 @@ class NasTest {
             listOf("Folder Shortcuts/Jobs/12_30_.jpg", "Folder Shortcuts/jobs (2)/12_30_.jpg"),
             shortcuts.map { it.path },
         )
-        val image = File(dir, "p.jpg")
-        assertEquals(
-            "Images/Internal Storage/cam/p.jpg",
-            BackupPlan.category("Images", listOf(image), listOf("Internal Storage" to tmp.root)).single().path,
-        )
     }
 
     @Test fun readsTypedProfilesAndStoredOnes() {
