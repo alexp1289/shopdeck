@@ -18,10 +18,6 @@ enum class MediaKind(val extensions: Set<String>) {
     val opensInApp: Boolean get() = this != OFFICE
 
     companion object {
-        val DOCUMENTS = setOf(PDF, TEXT, OFFICE)
-
-        val ALL_EXTENSIONS: Set<String> = entries.flatMap { it.extensions }.toSet()
-
         fun of(file: File): MediaKind? {
             val extension = file.extension.lowercase()
             return entries.firstOrNull { extension in it.extensions }

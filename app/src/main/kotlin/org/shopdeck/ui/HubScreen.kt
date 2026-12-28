@@ -4,7 +4,6 @@
  */
 package org.shopdeck.ui
 
-import org.shopdeck.storage.MediaScan
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import android.os.Environment
@@ -39,9 +38,6 @@ import org.shopdeck.storage.folderStats
 import org.shopdeck.system.toast
 
 enum class Category(val title: String, val feature: Feature, val icon: () -> androidx.compose.ui.graphics.vector.ImageVector) {
-    DOCUMENTS("Documents", Feature.MEDIA, { Glyphs.Document }),
-    IMAGES("Images", Feature.MEDIA, { Glyphs.Image }),
-    VIDEOS("Videos", Feature.MEDIA, { Glyphs.Video }),
     APPS("Apps", Feature.VAULT, { Glyphs.Apps }),
     RECENT("Recent", Feature.RECENT, { Glyphs.Recent }),
 }
@@ -51,7 +47,7 @@ data class Tally(val count: Int, val bytes: Long, val capped: Boolean)
 
 private fun tally(files: List<File>, capped: Boolean) = Tally(files.size, files.sumOf { it.length() }, capped)
 
-/** Counts the categories that are not built from the media search. Blocking. */
+/** Counts what each category's own screen would list. Blocking. */
 private fun tallies(volumes: List<Volume>, pinned: List<File>): Map<Category, Tally> {
     val apks = FileScanner.find(vaultRoots(volumes, pinned), setOf("apk"))
     val recent = FileScanner.find(pinned, FileScanner.REPORT_EXTENSIONS)
@@ -85,18 +81,6 @@ fun HomeScreen(model: AppViewModel) {
         }
     }
 
-    LaunchedEffect(pins, model.volumes, model.refreshKey, model.features) {
-        if (Feature.MEDIA in model.features) model.scanMedia()
-    }
-    val media = remember(model.media, model.hiddenFolders) {
-        model.media?.let { items ->
-            MediaCategory.entries.associate { category ->
-                val files = MediaScan.visible(items, category.kinds, model.hiddenFolders)
-                category.name to Tally(files.size, files.sumOf { it.size }, capped = false)
-            }
-        }
-    }
-
     val card = model.sdCard
     val storage = remember(model.volumes, model.refreshKey) {
         model.volumes.mapNotNull { volume ->
@@ -119,8 +103,7 @@ fun HomeScreen(model: AppViewModel) {
     }
 
     val categories = Category.entries.filter { it.feature in model.features }.map { category ->
-        // The media categories share their names with MediaCategory.
-        val tally = if (category.feature == Feature.MEDIA) media?.get(category.name) else model.tallies?.get(category)
+        val tally = model.tallies?.get(category)
         HubItem(
             key = category.name,
             title = category.title,
@@ -130,9 +113,6 @@ fun HomeScreen(model: AppViewModel) {
             icon = category.icon(),
         ) {
             when (category) {
-                Category.DOCUMENTS -> model.openMedia(MediaCategory.DOCUMENTS)
-                Category.IMAGES -> model.openMedia(MediaCategory.IMAGES)
-                Category.VIDEOS -> model.openMedia(MediaCategory.VIDEOS)
                 Category.APPS -> model.open(Screen.Vault)
                 Category.RECENT -> model.open(Screen.Recent)
             }

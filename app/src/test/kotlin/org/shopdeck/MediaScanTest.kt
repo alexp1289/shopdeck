@@ -44,7 +44,7 @@ class MediaScanTest {
         file("DCIM/data.bin", 5_000_000)
         file("DCIM/c.pdf", 2_000_000)
         val roots = listOf(File(tmp.root, "DCIM"), File(tmp.root, "DCIM/Camera"), File(tmp.root, "Movies"))
-        val found = FileScanner.find(roots, MediaKind.ALL_EXTENSIONS)
+        val found = FileScanner.find(roots, MediaKind.entries.flatMap { it.extensions }.toSet())
         assertEquals(listOf("b.mp4", "c.pdf", "a.jpg"), found.map { it.name })
     }
 }
