@@ -13,16 +13,18 @@ data class MediaItem(val file: File, val kind: MediaKind, val modified: Long, va
 data class MediaFolder(val dir: File, val count: Int, val size: Long, val newest: Long)
 
 /**
- * Finds the documents, pictures and videos for the home screen categories. Listing everything on a
- * diagnostic tablet buries the useful files under app artwork and data, so only these count:
+ * Finds the documents, pictures and videos for the home screen categories. A diagnostic tablet is
+ * full of artwork and manuals that came with its software, so only what the user is likely to have
+ * saved counts:
  *
  * - everything in the usual Android folders and in folder shortcuts;
- * - everything in a folder named for saved output, such as Reports or Screenshots, at any depth;
- * - in a diagnostic tool maker's folder, reports (PDF, office and CSV files) wherever they are;
- * - reports lying loose at the top of internal storage.
+ * - pictures and videos in screenshot and screen recording folders, at any depth;
+ * - documents (PDF, office and CSV files) in report folders, at any depth, or loose at the top of
+ *   internal storage.
  *
  * SD cards and USB drives are searched only where a shortcut points. Hidden files, links,
- * restricted folders, split-APK backups and artwork folders are skipped, as are tiny images.
+ * restricted folders, split-APK backups, artwork folders and Autel's vehicle software are skipped,
+ * as are tiny images.
  */
 object MediaScan {
     private const val PROGRESS_MILLIS = 500L
@@ -36,49 +38,55 @@ object MediaScan {
         "download", "documents",
     )
 
-    /** Names of folders that hold saved output, at any depth, in lower case. */
-    private val OUTPUT = setOf(
-        "report", "reports", "healthreport", "healthreports", "diagnosticreport", "diagnosticreports",
-        "screenshot", "screenshots", "screenshoot", "shoot", "shot", "screenrecord", "screenrecords",
-        "screenrecording", "pdf",
+    /** Names of screenshot and recording folders, in lower case. Autel uses "Shoot". */
+    private val CAPTURES = setOf(
+        "screenshot", "screenshots", "screenshoot", "shoot", "screenrecord", "screenrecords", "screenrecording",
     )
 
-    /**
-     * How diagnostic tool makers' folders at the top of internal storage begin. Launch (cnlaunch)
-     * and Autel (Scan, MaxiSysData) are documented; the rest are their brand names.
-     */
-    private val MAKERS = listOf(
-        "cnlaunch", "x431", "x-431", "autel", "maxisys", "maxiap", "thinkcar", "thinktool", "thinkdiag",
-        "topdon", "topscan", "xtool", "foxwell",
+    /** Names of report folders, in lower case. */
+    private val REPORTS = setOf(
+        "report", "reports", "healthreport", "healthreports", "diagnosticreport", "diagnosticreports", "pdf",
     )
 
     /** Folders of app artwork and leftovers, in lower case. */
     private val JUNK = setOf("icon", "icons", "res", "assets", "cache", "thumb", "thumbs", "thumbnails", "temp", "tmp")
 
-    private val REPORTS = setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "csv")
+    private val DOCUMENT_TYPES =
+        setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "csv")
 
     private class Folder(
         val dir: File,
         val depth: Int,
-        val takeAll: Boolean,
-        val maker: Boolean = false,
+        val takeAll: Boolean = false,
+        val captures: Boolean = false,
+        val reports: Boolean = false,
         val shortcut: Boolean = false,
     )
 
     private fun child(parent: Folder, dir: File): Folder? {
         val name = dir.name.lowercase()
-        if (name.endsWith(".splits") || (!parent.shortcut && (name in JUNK || name.startsWith("drawable")))) return null
-        val top = parent.depth == 0
-        val maker = parent.maker || (top && (name == "scan" || MAKERS.any { name.startsWith(it) }))
-        val takeAll = parent.takeAll || name in OUTPUT || (top && name in COMMON) ||
-            (parent.maker && name == "images") // where Launch tablets put reports
-        return Folder(dir, parent.depth + 1, takeAll, maker, parent.shortcut)
+        if (name.endsWith(".splits")) return null
+        if (!parent.shortcut) {
+            if (name in JUNK || name.startsWith("drawable")) return null
+            // Autel keeps its software for each car make here: thousands of pictures and manuals.
+            if (parent.depth == 1 && name == "vehicle" && parent.dir.name.equals("scan", ignoreCase = true)) return null
+        }
+        return Folder(
+            dir,
+            parent.depth + 1,
+            takeAll = parent.takeAll || (parent.depth == 0 && name in COMMON),
+            captures = parent.captures || name in CAPTURES,
+            reports = parent.reports || name in REPORTS,
+            shortcut = parent.shortcut,
+        )
     }
 
     private fun wanted(folder: Folder, file: File): MediaItem? {
         val kind = MediaKind.of(file) ?: return null
-        val report = file.extension.lowercase() in REPORTS && (folder.maker || folder.depth == 0)
-        if (!folder.takeAll && !report) return null
+        val picture = kind == MediaKind.PHOTO || kind == MediaKind.VIDEO
+        val saved = folder.takeAll || (folder.captures && picture) ||
+            ((folder.reports || folder.depth == 0) && file.extension.lowercase() in DOCUMENT_TYPES)
+        if (!saved) return null
         val size = file.length()
         if (kind == MediaKind.PHOTO && !folder.shortcut && size < SMALLEST_PICTURE) return null
         return MediaItem(file, kind, file.lastModified(), size)
@@ -98,7 +106,7 @@ object MediaScan {
         val found = ArrayList<MediaItem>()
         // Shortcuts go first: one inside internal storage is then read without the rules above.
         val queue = ArrayDeque(shortcuts.map { Folder(it, 1, takeAll = true, shortcut = true) })
-        internal?.let { queue.add(Folder(it, 0, takeAll = false)) }
+        internal?.let { queue.add(Folder(it, 0)) }
         val seen = HashSet<String>()
         var reported = System.currentTimeMillis()
         while (queue.isNotEmpty() && !isCancelled()) {
