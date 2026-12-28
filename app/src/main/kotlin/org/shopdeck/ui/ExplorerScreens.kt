@@ -165,6 +165,10 @@ fun FolderScreen(model: AppViewModel, dir: File) {
                     stopSelecting()
                 },
                 onShare = { model.chooseShare(selected.toList()) },
+                onBackUp = {
+                    model.openNas(selected.toList())
+                    stopSelecting()
+                },
             )
         }
     }
@@ -338,6 +342,7 @@ fun SelectionBar(
     onCopyToSd: () -> Unit,
     onTransfer: (TransferMode) -> Unit,
     onShare: () -> Unit,
+    onBackUp: () -> Unit,
     /** Null where deleting is not offered. */
     onDelete: (() -> Unit)? = null,
 ) {
@@ -368,6 +373,9 @@ fun SelectionBar(
                         outlined = true,
                         onClick = onCopyToSd,
                     )
+                    if (Feature.NETWORK in model.features) {
+                        BigButton("Back Up to NAS", outlined = true, onClick = onBackUp)
+                    }
                     if (Feature.WIFI_DROP in model.features) {
                         BigButton("Wi-Fi Drop", enabled = hasFiles, outlined = true, onClick = onShare)
                     }

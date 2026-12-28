@@ -163,8 +163,8 @@ fun TransferDialog(state: TransferState) {
                 title = { Text("${conflict.target.name} already exists") },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Text("In: ${conflict.target.parent}")
-                        Text("Existing: ${formatSize(conflict.target.length())}")
+                        Text("In: ${conflict.targetLocation}")
+                        Text("Existing: ${formatSize(conflict.targetSize)}")
                         Text("Incoming: ${formatSize(conflict.source.length())}")
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(applyToAll, { applyToAll = it })

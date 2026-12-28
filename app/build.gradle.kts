@@ -21,7 +21,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -29,6 +29,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Duplicate metadata in the SMB library's dependencies.
+    packaging { resources { excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF" } }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     lint { disable += "ExpiredTargetSdkVersion" } // sideloaded app; targetSdk 34 is deliberate
@@ -47,6 +49,7 @@ dependencies {
     implementation("androidx.print:print:1.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.zxing:core:3.5.3") // QR encode/decode, fully offline
+    implementation("com.hierynomus:smbj:0.14.0") // SMB2/SMB3 for Network Storage
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

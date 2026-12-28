@@ -11,6 +11,7 @@ A folder-shortcut launcher and file explorer for Android tablets and phones **wi
 - SD Card tile on the home screen (when a card is mounted), and one-tap **Copy to SD** from a visible Selection mode
 - Material 3 teal light and dark themes
 - Recent Files
+- Network Storage: back up selected files, Documents, Images, Videos or Folder Shortcuts to an SMB2/SMB3 share, with conflict prompts and size/SHA-256 verification. Passwords are encrypted with an Android Keystore key; SMB1, SFTP and WebDAV are not supported
 - Built-in viewers: PDF (pinch zoom, page buttons, print), full-screen images (pinch and double-tap zoom, pan, swipe through the folder) and full-screen video (MP4, MKV, 3GP, WebM; 10-second skip and a scrub bar); tap to show or hide the controls
 - Documents, Images and Videos: a separate thumbnail grid for each, with Selection mode and Copy to SD Card. Documents lists PDFs, text files (TXT, LOG, CSV, MD; read in the app) and Office files (opened in another app)
 - APK Vault (install APK files, back up installed user apps)
