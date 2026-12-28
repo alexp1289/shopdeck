@@ -149,7 +149,7 @@ fun HomeScreen(model: AppViewModel) {
             key = pin.id,
             title = pin.displayName,
             subtitle = if (dir == null) missing else model.pinStats[pin.id]?.let(::describe) ?: "Scanning…",
-            icon = Glyphs.Bookmark,
+            icon = Glyphs.Shortcut,
             available = dir != null,
         ) {
             if (dir != null) model.open(Screen.Folder(dir))

@@ -70,7 +70,7 @@ fun FolderToolbar(
             ToolbarButton("Search", Icons.Filled.Search, active = searching, onClick = onSearch)
             ToolbarButton("Select", Glyphs.Select, active = selecting, onClick = onSelect)
             ToolbarButton("New Folder", Glyphs.NewFolder, enabled = canCreate, onClick = onNewFolder)
-            if (onPin != null) ToolbarButton("Add Shortcut", Glyphs.Pin, enabled = canPin, onClick = onPin)
+            if (onPin != null) ToolbarButton("Add Shortcut", Glyphs.Shortcut, enabled = canPin, onClick = onPin)
         }
         paste?.invoke()
     }
