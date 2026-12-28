@@ -54,7 +54,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
         Heading("Welcome to ShopDeck")
         Text("Your diagnostic files, one tap away.", textAlign = TextAlign.Center)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("•  Jump straight to your diagnostic folder shortcuts.")
+            Text("•  Jump straight to your diagnostic favorite folders.")
             Text("•  Browse screenshots, videos and PDF reports.")
             Text("•  View them right here in the app.")
             Text("•  Move files to an SD card or USB drive, or send them to a phone over Wi-Fi with a QR code.")

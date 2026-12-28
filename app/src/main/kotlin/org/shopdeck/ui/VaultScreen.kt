@@ -121,7 +121,7 @@ fun VaultScreen(model: AppViewModel) {
                 val list = files
                 when {
                     list == null -> Text("Scanning…", Modifier.padding(24.dp))
-                    list.isEmpty() -> Text("No APK files found in your folder shortcuts, Download, or ShopDeck.", Modifier.padding(24.dp))
+                    list.isEmpty() -> Text("No APK files found in your favorite folders, Download, or ShopDeck.", Modifier.padding(24.dp))
                     else -> LazyColumn {
                         items(list, key = { it.file.path }) { apk ->
                             Row(

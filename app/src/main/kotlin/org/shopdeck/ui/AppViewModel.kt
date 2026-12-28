@@ -88,7 +88,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val nas = NasStore(app)
 
-    /** The files waiting for a NAS destination, or null to offer categories and folder shortcuts. */
+    /** The files waiting for a NAS destination, or null to offer categories and favorite folders. */
     var nasSelection by mutableStateOf<List<File>?>(null)
         private set
 
@@ -253,8 +253,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val pin = PinnedFolder.fromDirectory(dir, volumeRoots)
         val message = when {
             pin == null -> "This folder is not on a known storage volume."
-            pins.add(pin) -> "Added folder shortcut for ${pin.displayName}."
-            else -> "This folder already has a shortcut."
+            pins.add(pin) -> "Added ${pin.displayName} to favorite folders."
+            else -> "This folder is already a favorite."
         }
         getApplication<Application>().toast(message)
     }
@@ -318,7 +318,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restorePins(file: File, replace: Boolean) {
         val message = runCatching { pins.import(file, replace) }
-            .fold({ "Restore complete. You now have ${plural(it, "folder shortcut")}." }, { "Restore failed: ${it.message.orEmpty().asSentence()}" })
+            .fold({ "Restore complete. You now have ${plural(it, "favorite folder")}." }, { "Restore failed: ${it.message.orEmpty().asSentence()}" })
         getApplication<Application>().toast(message)
     }
 

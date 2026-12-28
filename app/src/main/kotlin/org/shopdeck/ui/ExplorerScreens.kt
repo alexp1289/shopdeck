@@ -302,8 +302,8 @@ fun FolderScreen(model: AppViewModel, dir: File) {
     restoring?.let { file ->
         AlertDialog(
             onDismissRequest = { restoring = null },
-            title = { Text("Restore folder shortcuts") },
-            text = { Text("Add the folder shortcuts in ${file.name} to your current ones, or replace them?") },
+            title = { Text("Restore favorite folders") },
+            text = { Text("Add the favorite folders in ${file.name} to your current ones, or replace them?") },
             confirmButton = {
                 BigButton("Add") {
                     model.restorePins(file, replace = false)

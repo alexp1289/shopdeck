@@ -49,7 +49,7 @@ object BackupPlan {
     fun selection(sources: List<File>, isRestricted: (File) -> Boolean = { Restricted.isRestricted(it) }) =
         buildList { sources.forEach { walk(it, safeName(it.name), this, isRestricted) } }
 
-    /** Folder Shortcuts, each in a folder named after it. [folders] pairs a display name with the folder. */
+    /** Favorite Folders, each in a folder named after it. [folders] pairs a display name with the folder. */
     fun shortcuts(
         folders: List<Pair<String, File>>,
         isRestricted: (File) -> Boolean = { Restricted.isRestricted(it) },
@@ -60,7 +60,7 @@ object BackupPlan {
             val unique = generateSequence(1) { it + 1 }
                 .map { if (it == 1) base else "$base ($it)" }
                 .first { used.add(it.lowercase()) }
-            walk(dir, joinPath("Folder Shortcuts", unique), this, isRestricted)
+            walk(dir, joinPath("Favorite Folders", unique), this, isRestricted)
         }
     }
 

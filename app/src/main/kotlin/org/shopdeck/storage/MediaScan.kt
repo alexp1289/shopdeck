@@ -14,7 +14,7 @@ data class MediaFolder(val dir: File, val count: Int, val size: Long, val newest
 
 /**
  * Finds the documents, pictures and videos for the home screen categories, in Android's standard
- * folders on internal storage and in the folder shortcuts. Nothing else is searched, so there is no
+ * folders on internal storage and in the favorite folders. Nothing else is searched, so there is no
  * guessing where each tablet maker's software keeps its files. Hidden files, links, restricted
  * folders and split-APK backups are skipped.
  */

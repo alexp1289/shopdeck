@@ -322,13 +322,13 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
                     MediaCategory.entries.forEach {
                         BigButton(it.title, enabled = ready) { category(it.title, it.kinds) }
                     }
-                    BigButton("Folder Shortcuts", enabled = ready && pins.isNotEmpty()) {
+                    BigButton("Favorite Folders", enabled = ready && pins.isNotEmpty()) {
                         val shortcuts = pins.map { it.displayName to it.resolve(model.volumeRoots) }
                         val missing = shortcuts.count { it.second?.isDirectory != true }
                         if (missing > 0) {
-                            context.toast("Some folder shortcuts are not connected and are left out: $missing.")
+                            context.toast("Some favorite folders are not connected and are left out: $missing.")
                         }
-                        backUp("Folder Shortcuts") {
+                        backUp("Favorite Folders") {
                             BackupPlan.shortcuts(shortcuts.mapNotNull { (name, dir) ->
                                 dir?.takeIf { it.isDirectory }?.let { name to it }
                             })
@@ -350,7 +350,7 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
             Text(profile.location(path))
             if (chosen == null) {
                 Text(
-                    "Categories include DCIM, Pictures, Movies, Download, Documents and your folder shortcuts. " +
+                    "Categories include DCIM, Pictures, Movies, Download, Documents and your favorite folders. " +
                         "Hidden folders are left out.",
                     style = MaterialTheme.typography.bodyMedium,
                 )

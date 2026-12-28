@@ -47,13 +47,13 @@ fun SettingsScreen(model: AppViewModel) {
                     model.updateVerifyChecksum(it)
                 }
             }
-            Section("Folder Shortcut Backup") {
+            Section("Favorite Folder Backup") {
                 Text(
                     "Backups are saved in ${model.backupDir.path}. Tap Restore, then choose a backup file.",
                     Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
                 ButtonBar {
-                    BigButton("Back Up Shortcuts") { model.backupPins() }
+                    BigButton("Back Up Favorites") { model.backupPins() }
                     BigButton("Restore…", outlined = true) {
                         model.backupDir.mkdirs()
                         model.open(Screen.Folder(model.backupDir))

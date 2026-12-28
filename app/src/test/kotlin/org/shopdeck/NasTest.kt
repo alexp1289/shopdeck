@@ -107,7 +107,7 @@ class NasTest {
         File(dir, "12:30?.jpg").writeText("x")
         val shortcuts = BackupPlan.shortcuts(listOf("Jobs" to dir, "jobs" to dir)) { false }
         assertEquals(
-            listOf("Folder Shortcuts/Jobs/12_30_.jpg", "Folder Shortcuts/jobs (2)/12_30_.jpg"),
+            listOf("Favorite Folders/Jobs/12_30_.jpg", "Favorite Folders/jobs (2)/12_30_.jpg"),
             shortcuts.map { it.path },
         )
         val image = File(dir, "p.jpg")

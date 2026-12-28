@@ -43,7 +43,7 @@ fun RecentScreen(model: AppViewModel) {
         val found = files
         ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when {
-                found == null -> Text("Scanning folder shortcuts…", Modifier.padding(24.dp))
+                found == null -> Text("Scanning favorite folders…", Modifier.padding(24.dp))
                 found.isEmpty() -> Text("No recent files yet.", Modifier.padding(24.dp))
                 else -> LazyColumn {
                     items(found, key = { it.path }) { file ->
