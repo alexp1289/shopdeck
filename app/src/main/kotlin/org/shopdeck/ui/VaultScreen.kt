@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,20 +83,20 @@ fun VaultScreen(model: AppViewModel) {
     }
 
     ShopDeckScreenFrame("APK Vault", model) {
-        SegmentedControl(
-            listOf(false, true),
-            showInstalled,
-            { if (it) "Installed Apps" else "APK Files" },
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        ) { showInstalled = it }
-        if (showInstalled) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
             ButtonBar {
-                BigButton("Back Up All", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
+                BigButton("APK Files", outlined = showInstalled) { showInstalled = false }
+                BigButton("Installed Apps", outlined = !showInstalled) { showInstalled = true }
+                if (showInstalled) {
+                    BigButton("Back Up All", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
+                }
             }
+            busy?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary) }
         }
-        busy?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.primary) }
-        Rule()
-        Column(Modifier.fillMaxWidth().weight(1f)) {
+        ShopDeckSectionCard(
+            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
+                .weight(1f, fill = false),
+        ) {
             if (showInstalled) {
                 val list = apps
                 if (list == null) Text("Loading…", Modifier.padding(24.dp))
@@ -110,7 +111,7 @@ fun VaultScreen(model: AppViewModel) {
                                 BigButton("App Info", outlined = true) { context.openAppInfo(app.packageName) }
                             }
                         }
-                        Rule()
+                        HorizontalDivider()
                     }
                 }
             } else {
@@ -136,7 +137,7 @@ fun VaultScreen(model: AppViewModel) {
                                 }
                                 BigButton("Install") { context.installApk(apk.file) }
                             }
-                            Rule()
+                            HorizontalDivider()
                         }
                     }
                 }

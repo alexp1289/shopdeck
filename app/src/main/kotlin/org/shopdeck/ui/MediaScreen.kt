@@ -4,16 +4,14 @@
  */
 package org.shopdeck.ui
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -118,7 +118,7 @@ fun MediaScreen(model: AppViewModel) {
         onBack = { if (selecting) stopSelecting() else model.back() },
         bottomBar = selectionBar,
     ) {
-        Column(Modifier.fillMaxWidth()) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
             ButtonBar {
                 MediaFilter.entries.forEach {
                     ToggleChip(it.label, filter == it) { _ -> model.mediaFilter = it }
@@ -129,16 +129,19 @@ fun MediaScreen(model: AppViewModel) {
                 Text("Showing the newest $MEDIA_LIMIT files.", Modifier.padding(horizontal = 16.dp))
             }
         }
-        Rule()
-        Column(Modifier.fillMaxWidth().weight(1f)) {
+        ShopDeckSectionCard(
+            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
+                .weight(1f, fill = false),
+        ) {
             when {
                 all == null -> Text("Scanning…", Modifier.padding(24.dp))
                 shown.isEmpty() -> Text("Nothing here yet.", Modifier.padding(24.dp))
                 else -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(160.dp),
                     state = model.mediaGrid,
-                    horizontalArrangement = Arrangement.spacedBy(hairline),
-                    verticalArrangement = Arrangement.spacedBy(hairline),
+                    contentPadding = PaddingValues(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(shown, key = { it.file.path }) { item ->
                         val checked = item.file in selected
@@ -165,9 +168,11 @@ fun MediaScreen(model: AppViewModel) {
 @Composable
 private fun MediaCell(item: MediaItem, selecting: Boolean, checked: Boolean, onClick: () -> Unit) {
     val thumbnail by produceState<Bitmap?>(null, item) { value = Thumbnails.load(item.file) }
-    Column(
-        Modifier.background(if (checked) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .clickable(onClick = onClick),
+    Card(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        border = if (checked) BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+        else BorderStroke(Hairline, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Box(Modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
             val bitmap = thumbnail
@@ -183,7 +188,7 @@ private fun MediaCell(item: MediaItem, selecting: Boolean, checked: Boolean, onC
             }
             if (selecting) {
                 Surface(Modifier.align(Alignment.TopStart).padding(4.dp), shape = MaterialTheme.shapes.small) {
-                    SquareCheckbox(checked, { onClick() }, Modifier.size(48.dp))
+                    Checkbox(checked, { onClick() }, Modifier.size(48.dp))
                 }
             }
         }

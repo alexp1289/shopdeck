@@ -5,10 +5,14 @@
 package org.shopdeck.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
 import android.os.Environment
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
@@ -17,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -152,40 +157,53 @@ fun HomeScreen(model: AppViewModel) {
     }
 
     ShopDeckScreenFrame("ShopDeck", model, bottomBar = { HomeToolbar(model) }) {
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            contentPadding = PaddingValues(ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(ScreenPadding),
+        ) {
             model.pending?.let { clip ->
-                item(key = "clipboard") {
-                    ClipboardNote(model, clip)
-                    Rule()
-                }
+                item(key = "clipboard") { ShopDeckSectionCard { ClipboardNote(model, clip) } }
             }
             item(key = "storage") {
-                SectionHeader("Storage") { TextAction("Rescan") { model.refresh() } }
-                HubGrid(storage)
+                ShopDeckSectionCard {
+                    HubHeader("Storage")
+                    HubGrid(storage)
+                }
             }
             if (categories.isNotEmpty()) {
                 item(key = "categories") {
-                    SectionHeader("Categories")
-                    HubGrid(categories)
+                    ShopDeckSectionCard {
+                        HubHeader("Categories")
+                        HubGrid(categories)
+                    }
                 }
             }
             item(key = "pins") {
-                SectionHeader("Folder Shortcuts") {
-                    if (pins.isNotEmpty()) {
-                        TextAction(if (editing) "Done Editing" else "Edit Shortcuts") { editing = !editing }
+                ShopDeckSectionCard {
+                    HubHeader("Folder Shortcuts") {
+                        if (pins.isNotEmpty()) {
+                            TextButton({ editing = !editing }, Modifier.heightIn(min = 48.dp)) {
+                                Text(if (editing) "Done Editing" else "Edit Shortcuts")
+                            }
+                        }
+                    }
+                    if (editing) {
+                        pins.forEach { pin -> PinEditor(model, pin, onRename = { renaming = pin }) }
+                    } else {
+                        HubGrid(shortcuts)
+                    }
+                    if (pins.isEmpty()) {
+                        Text(
+                            "No folder shortcuts yet. Open a folder, then tap \"Add Shortcut\".",
+                            Modifier.padding(16.dp),
+                        )
                     }
                 }
-                if (editing) {
-                    pins.forEach { pin -> PinEditor(model, pin, onRename = { renaming = pin }) }
-                } else {
-                    HubGrid(shortcuts)
-                }
-                if (pins.isEmpty()) {
-                    Text(
-                        "No folder shortcuts yet. Open a folder, then tap \"Add Shortcut\".",
-                        Modifier.padding(16.dp),
-                    )
-                }
+            }
+            item(key = "rescan") {
+                BigButton("Rescan SD Cards", outlined = true) { model.refresh() }
             }
         }
     }

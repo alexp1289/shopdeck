@@ -60,12 +60,11 @@ fun SdPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        dragHandle = null,
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f)) {
             Text(
                 "Copy ${plural(itemCount, "Item")} to SD Card",
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                Modifier.padding(horizontal = 16.dp),
                 style = MaterialTheme.typography.titleLarge,
             )
             if (card == null || dir == null) {

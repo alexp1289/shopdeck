@@ -4,8 +4,6 @@
  */
 package org.shopdeck.ui
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,12 +33,13 @@ fun RecentScreen(model: AppViewModel) {
     ShopDeckScreenFrame("Recent Reports", model) {
         val found = files
         if (!found.isNullOrEmpty() && Feature.WIFI_DROP in model.features) {
-            ButtonBar {
-                BigButton("Wi-Fi Drop Newest 20", outlined = true) { model.chooseShare(found.take(20)) }
+            ShopDeckSectionCard(Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = ScreenPadding)) {
+                ButtonBar {
+                    BigButton("Wi-Fi Drop Newest 20", outlined = true) { model.chooseShare(found.take(20)) }
+                }
             }
-            Rule()
         }
-        Column(Modifier.fillMaxWidth().weight(1f)) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when {
                 found == null -> Text("Scanning folder shortcuts…", Modifier.padding(24.dp))
                 found.isEmpty() -> Text("No PDFs or images in your folder shortcuts.", Modifier.padding(24.dp))

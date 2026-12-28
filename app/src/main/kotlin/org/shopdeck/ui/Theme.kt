@@ -100,9 +100,11 @@ private val DarkTealScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF303637),
 )
 
-// Square corners everywhere. Buttons of the Material library ignore this and pass RectangleShape.
-private val Square = RoundedCornerShape(0.dp)
-private val ShopDeckShapes = Shapes(Square, Square, Square, Square, Square)
+private val ShopDeckShapes = Shapes(
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp), // buttons
+    large = RoundedCornerShape(16.dp), // pinned folder cards
+)
 
 private val ShopDeckType = Typography(
     bodyLarge = TextStyle(fontSize = 19.sp),

@@ -4,9 +4,6 @@
  */
 package org.shopdeck.ui
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.TextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.Color
@@ -23,6 +20,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,18 +38,20 @@ import org.shopdeck.data.PinnedFolder
 /** Actions that are not category tiles, with Settings held at the far right. */
 @Composable
 fun HomeToolbar(model: AppViewModel) {
-    // Each action gets an equal share of the width, so they stay evenly spaced even if one is turned off.
-    Row(Modifier.fillMaxWidth()) {
-        val share = Modifier.weight(1f)
-        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-        if (Feature.WIFI_DROP in model.features) {
-            ToolbarAction("Wi-Fi Drop", Glyphs.WifiDrop, quiet, share) { model.open(Screen.WifiDrop) }
-        }
-        if (Feature.RECEIVE in model.features) {
-            ToolbarAction("Scan to Receive", Glyphs.Scan, quiet, share) { model.open(Screen.Receive) }
-        }
-        ToolbarAction("Settings", Icons.Filled.Settings, MaterialTheme.colorScheme.primary, share) {
-            model.open(Screen.Settings)
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        // Each action gets an equal share of the width, so they stay evenly spaced even if one is turned off.
+        Row(Modifier.fillMaxWidth()) {
+            val share = Modifier.weight(1f)
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            if (Feature.WIFI_DROP in model.features) {
+                ToolbarAction("Wi-Fi Drop", Glyphs.WifiDrop, quiet, share) { model.open(Screen.WifiDrop) }
+            }
+            if (Feature.RECEIVE in model.features) {
+                ToolbarAction("Scan to Receive", Glyphs.Scan, quiet, share) { model.open(Screen.Receive) }
+            }
+            ToolbarAction("Settings", Icons.Filled.Settings, MaterialTheme.colorScheme.primary, share) {
+                model.open(Screen.Settings)
+            }
         }
     }
 }
@@ -70,21 +71,17 @@ private fun ToolbarAction(label: String, icon: ImageVector, color: Color, modifi
 }
 
 /** A pinned folder while editing: reorder, rename or remove it. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PinEditor(model: AppViewModel, pin: PinnedFolder, onRename: () -> Unit) {
-    Text(
-        pin.displayName,
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    FlowRow(Modifier.fillMaxWidth()) {
-        TextAction("◀") { model.pins.move(pin.id, -1) }
-        TextAction("▶") { model.pins.move(pin.id, 1) }
-        TextAction("Rename", onRename)
-        TextAction("Remove Shortcut") { model.pins.remove(pin.id) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(pin.displayName, style = MaterialTheme.typography.titleMedium)
+        ButtonBar {
+            BigButton("◀") { model.pins.move(pin.id, -1) }
+            BigButton("▶") { model.pins.move(pin.id, 1) }
+            BigButton("Rename", onClick = onRename)
+            BigButton("Remove Shortcut", outlined = true) { model.pins.remove(pin.id) }
+        }
     }
-    Rule()
 }
 
 @Composable
@@ -101,7 +98,7 @@ fun TextDialog(
         title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                TextField(text, { text = it }, singleLine = true)
+                OutlinedTextField(text, { text = it }, singleLine = true)
                 Text(hint)
             }
         },

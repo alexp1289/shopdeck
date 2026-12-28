@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -128,7 +129,7 @@ fun VideoViewer(model: AppViewModel, file: File) {
         controlsVisible = controls || failed,
         onBusy = { busy = it },
         bottomControls = {
-            SquareSlider(
+            Slider(
                 value = scrub ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
                 onValueChange = { scrub = it },
                 onValueChangeFinished = {

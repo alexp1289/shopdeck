@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,7 +26,9 @@ import androidx.compose.ui.unit.dp
 fun SettingsScreen(model: AppViewModel) {
     ShopDeckScreenFrame("Settings", model) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ScreenPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(ScreenPadding),
         ) {
             Section("Features") {
                 Feature.entries.forEach { feature ->
@@ -32,12 +36,11 @@ fun SettingsScreen(model: AppViewModel) {
                 }
             }
             Section("Appearance") {
-                SegmentedControl(
-                    ThemeMode.entries,
-                    model.themeMode,
-                    { it.label },
-                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                ) { model.updateThemeMode(it) }
+                ButtonBar {
+                    ThemeMode.entries.forEach { mode ->
+                        ToggleChip(mode.label, model.themeMode == mode) { model.updateThemeMode(mode) }
+                    }
+                }
             }
             Section("Transfers") {
                 Toggle("Verify with SHA-256 checksum (size is always checked)", model.verifyChecksum) {
@@ -60,7 +63,7 @@ fun SettingsScreen(model: AppViewModel) {
             Text(
                 "ShopDeck is an independent, open-source utility (Apache-2.0) and is not affiliated with " +
                     "any company, corporation, or manufacturer. Verify your backups before deleting originals.",
-                Modifier.padding(16.dp),
+                Modifier.widthIn(max = 840.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -69,8 +72,10 @@ fun SettingsScreen(model: AppViewModel) {
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    SectionHeader(title)
-    content()
+    ShopDeckSectionCard {
+        SectionTitle(title)
+        content()
+    }
 }
 
 @Composable
@@ -82,7 +87,6 @@ private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit)
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(label, Modifier.weight(1f))
-        SquareSwitch(checked)
+        Switch(checked, onCheckedChange = null)
     }
-    Rule()
 }
