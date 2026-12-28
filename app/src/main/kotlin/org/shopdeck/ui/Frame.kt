@@ -56,7 +56,13 @@ fun ShopDeckScreenFrame(
     }
 }
 
-/** A slightly raised, thinly bordered container for a group of controls or a list. */
+/** Where a list or grid sits: on the page itself, with no box around it. */
+@Composable
+fun ShopDeckListArea(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.widthIn(max = 840.dp).fillMaxWidth(), content = content)
+}
+
+/** A slightly raised, thinly bordered container for a group of controls. */
 @Composable
 fun ShopDeckSectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(

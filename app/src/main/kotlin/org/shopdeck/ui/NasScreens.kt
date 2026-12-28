@@ -94,7 +94,7 @@ fun NasScreen(model: AppViewModel) {
                 Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
             )
         }
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+        ShopDeckListArea(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             if (profiles.isEmpty()) {
                 Text("No network storage yet. Tap \"Add NAS\" to set up a shared folder (SMB).", Modifier.padding(24.dp))
             } else {
@@ -356,7 +356,7 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
                 )
             }
         }
-        ShopDeckSectionCard(
+        ShopDeckListArea(
             Modifier.padding(ScreenPadding).weight(1f, fill = false),
         ) {
             val folders = listing?.getOrNull()

@@ -87,7 +87,7 @@ fun MediaScreen(model: AppViewModel) {
         if (model.scanning) {
             Text("Searching…", Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
         }
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+        ShopDeckListArea(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             when {
                 folders == null -> Text("Scanning…", Modifier.padding(24.dp))
                 folders.isEmpty() -> Text("No ${category.title.lowercase()} yet.", Modifier.padding(24.dp))
@@ -153,7 +153,7 @@ fun HiddenFoldersScreen(model: AppViewModel) {
                 "Nothing in them was moved or deleted.",
             Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
         )
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+        ShopDeckListArea(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             if (model.hiddenFolders.isEmpty()) {
                 Text("No hidden folders.", Modifier.padding(24.dp))
             } else {
@@ -241,7 +241,7 @@ fun MediaFolderScreen(model: AppViewModel, dir: File) {
             Text(location(model, dir), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             TextButton({ model.open(Screen.Folder(dir)) }, Modifier.heightIn(min = 56.dp)) { Text("Open Folder") }
         }
-        ShopDeckSectionCard(
+        ShopDeckListArea(
             Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
                 .weight(1f, fill = false),
         ) {

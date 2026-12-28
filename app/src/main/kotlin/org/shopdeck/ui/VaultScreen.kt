@@ -96,7 +96,7 @@ fun VaultScreen(model: AppViewModel) {
             ToggleChip("Installed Apps", showInstalled) { showInstalled = true }
         }
         busy?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.primary) }
-        ShopDeckSectionCard(
+        ShopDeckListArea(
             Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
                 .weight(1f, fill = false),
         ) {
