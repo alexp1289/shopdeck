@@ -23,7 +23,7 @@ class MediaScanTest {
         assertEquals(MediaKind.PDF, MediaKind.of(File("r.pdf")))
         assertEquals(MediaKind.TEXT, MediaKind.of(File("notes.TXT")))
         assertEquals(MediaKind.OFFICE, MediaKind.of(File("quote.docx")))
-        assertNull(MediaKind.of(File("shopdeck-pins.json")))
+        assertNull(MediaKind.of(File("shopdeck-favorites.json")))
     }
 
     @Test fun previewsTextAndSaysWhenItIsCutShort() {

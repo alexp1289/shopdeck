@@ -116,7 +116,7 @@ fun FolderScreen(model: AppViewModel, dir: File) {
         when {
             MediaKind.of(file)?.opensInApp == true -> model.open(Screen.Viewer(file))
             extension == "apk" -> context.installApk(file)
-            extension == "json" && file.name.startsWith("shopdeck-pins") -> restoring = file
+            extension == "json" && file.name.startsWith("shopdeck-favorites") -> restoring = file
             else -> context.openWithOtherApp(file)
         }
     }
