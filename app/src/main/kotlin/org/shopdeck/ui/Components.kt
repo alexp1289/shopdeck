@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -87,6 +88,10 @@ fun TopBar(
     actions: @Composable () -> Unit = {},
 ) {
     TopAppBar(
+        // MainActivity already keeps every screen clear of the status bar; adding it again here
+        // left a second, empty strip above the title.
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        expandedHeight = 56.dp,
         title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (model.canGoBack) {
