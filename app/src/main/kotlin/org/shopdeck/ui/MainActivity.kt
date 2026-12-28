@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         // Kept clear of the home screen's bottom toolbar.
-                    val lift = if (model.screen == Screen.Home) 72.dp else 0.dp
+                    val lift = if (model.screen == Screen.Home) 80.dp else 0.dp
                     SnackbarHost(
                         model.snackbar,
                         Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = lift),

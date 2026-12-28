@@ -8,14 +8,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.TextField
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,29 +39,33 @@ import org.shopdeck.data.PinnedFolder
 /** Actions that are not category tiles, with Settings held at the far right. */
 @Composable
 fun HomeToolbar(model: AppViewModel) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    // Each action gets an equal share of the width, so they stay evenly spaced even if one is turned off.
+    Row(Modifier.fillMaxWidth()) {
+        val share = Modifier.weight(1f)
+        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
         if (Feature.WIFI_DROP in model.features) {
-            ToolbarAction("Wi-Fi Drop", Glyphs.WifiDrop) { model.open(Screen.WifiDrop) }
+            ToolbarAction("Wi-Fi Drop", Glyphs.WifiDrop, quiet, share) { model.open(Screen.WifiDrop) }
         }
         if (Feature.RECEIVE in model.features) {
-            ToolbarAction("Scan to Receive", Glyphs.Scan) { model.open(Screen.Receive) }
+            ToolbarAction("Scan to Receive", Glyphs.Scan, quiet, share) { model.open(Screen.Receive) }
         }
-        Spacer(Modifier.weight(1f))
-        ToolbarAction("Settings", Icons.Filled.Settings) { model.open(Screen.Settings) }
+        ToolbarAction("Settings", Icons.Filled.Settings, MaterialTheme.colorScheme.primary, share) {
+            model.open(Screen.Settings)
+        }
     }
 }
 
 @Composable
-private fun ToolbarAction(label: String, icon: ImageVector, onClick: () -> Unit) {
+private fun ToolbarAction(label: String, icon: ImageVector, color: Color, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        Modifier.clickable(onClick = onClick)
-            .heightIn(min = 56.dp)
-            .widthIn(min = 72.dp, max = 140.dp)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+        modifier.clickable(onClick = onClick)
+            .heightIn(min = 72.dp)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(icon, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Icon(icon, null, Modifier.size(28.dp), tint = color)
+        Text(label, color = color, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
     }
 }
 

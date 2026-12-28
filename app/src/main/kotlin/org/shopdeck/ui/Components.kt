@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -39,8 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -127,10 +124,7 @@ fun FolderGlyph(
     modifier: Modifier = Modifier.size(40.dp),
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    Canvas(modifier) {
-        drawRect(color, Offset(0f, size.height * 0.12f), Size(size.width * 0.45f, size.height * 0.3f))
-        drawRect(color, Offset(0f, size.height * 0.24f), Size(size.width, size.height * 0.64f))
-    }
+    Icon(Glyphs.Folder, null, modifier, tint = color)
 }
 
 fun formatSize(bytes: Long): String = when {
