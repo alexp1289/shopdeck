@@ -4,6 +4,19 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import org.shopdeck.plural
+import org.shopdeck.storage.MediaScan
+import org.shopdeck.storage.MediaItem
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -45,9 +58,6 @@ import androidx.compose.ui.unit.dp
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.shopdeck.storage.FileScanner
 import org.shopdeck.storage.MediaKind
 import org.shopdeck.storage.TransferMode
 import org.shopdeck.system.Thumbnails
@@ -60,29 +70,124 @@ enum class MediaCategory(val title: String, val kinds: Set<MediaKind>) {
     VIDEOS("Videos", setOf(MediaKind.VIDEO)),
 }
 
-data class MediaItem(val file: File, val kind: MediaKind, val modified: Long)
-
-const val MEDIA_LIMIT = 2000
-
+/** A category as the folders that hold its files. */
 @Composable
 fun MediaScreen(model: AppViewModel) {
+    val pins by model.pins.pins.collectAsState()
+    LaunchedEffect(pins, model.volumes, model.refreshKey) { model.scanMedia() }
+    val category = model.mediaCategory
+    val all = model.media
+    val folders = remember(all, category, model.hiddenFolders) {
+        all?.let { MediaScan.folders(MediaScan.visible(it, category.kinds, model.hiddenFolders)) }
+    }
+    val noun = category.title.lowercase().removeSuffix("s")
+    val hidden = model.hiddenFolders.size
+
+    ShopDeckScreenFrame(category.title, model) {
+        if (model.scanning) {
+            Text("Searching internal storage…", Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
+        }
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+            when {
+                folders == null -> Text("Scanning…", Modifier.padding(24.dp))
+                folders.isEmpty() -> Text("No ${category.title.lowercase()} yet.", Modifier.padding(24.dp))
+                else -> LazyColumn(state = model.mediaList) {
+                    items(folders, key = { it.dir.path }) { folder ->
+                        val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(folder.newest))
+                        // Hiding a whole drive would hide everything, so its top level has no menu.
+                        val isDrive = model.volumeRoots.values.any { it == folder.dir }
+                        FileRow(
+                            name = folderName(model, folder.dir),
+                            detail = location(model, folder.dir) + "\n" +
+                                "${plural(folder.count, noun)}  •  $date",
+                            isFolder = true,
+                            trailing = if (isDrive) null else {
+                                { HideMenu { model.hideFolder(folder.dir) } }
+                            },
+                        ) { model.openMediaFolder(folder.dir) }
+                    }
+                }
+            }
+        }
+        if (hidden > 0) {
+            TextButton({ model.open(Screen.HiddenFolders) }, Modifier.heightIn(min = 56.dp)) {
+                Text(plural(hidden, "hidden folder"))
+            }
+        }
+    }
+}
+
+private fun folderName(model: AppViewModel, dir: File): String =
+    model.volumes.firstOrNull { it.root == dir }?.label ?: dir.name
+
+/** Where a folder is, from the top of its drive, such as "Internal Storage/VendorApp/reports". */
+private fun location(model: AppViewModel, dir: File): String {
+    val volume = model.volumeOf(dir) ?: return dir.path
+    return volume.label + dir.path.removePrefix(volume.root.path)
+}
+
+@Composable
+private fun HideMenu(onHide: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }, Modifier.size(56.dp)) { Icon(Icons.Filled.MoreVert, "Folder options") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("Hide Folder") },
+                onClick = {
+                    open = false
+                    onHide()
+                },
+                modifier = Modifier.heightIn(min = 56.dp),
+            )
+        }
+    }
+}
+
+/** Folders kept out of the categories, each of which can be brought back. */
+@Composable
+fun HiddenFoldersScreen(model: AppViewModel) {
+    ShopDeckScreenFrame("Hidden Folders", model) {
+        Text(
+            "These folders and their subfolders are left out of Documents, Images and Videos. " +
+                "Nothing in them was moved or deleted.",
+            Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
+        )
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
+            if (model.hiddenFolders.isEmpty()) {
+                Text("No hidden folders.", Modifier.padding(24.dp))
+            } else {
+                LazyColumn {
+                    items(model.hiddenFolders.sorted(), key = { it }) { path ->
+                        val dir = File(path)
+                        FileRow(
+                            name = dir.name,
+                            detail = location(model, dir),
+                            isFolder = true,
+                            trailing = { TextButton({ model.showFolder(path) }) { Text("Show") } },
+                        ) { model.open(Screen.Folder(dir)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One folder's files of the current category. */
+@Composable
+fun MediaFolderScreen(model: AppViewModel, dir: File) {
     val pins by model.pins.pins.collectAsState()
     var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(emptySet<File>()) }
     var pickingSd by remember { mutableStateOf(false) }
 
-    // The previous result stays on screen while rescanning.
-    LaunchedEffect(pins, model.volumes, model.refreshKey) {
-        val roots = mediaRoots(model.volumes, pins.mapNotNull { it.resolve(model.volumeRoots) })
-        model.media = withContext(Dispatchers.IO) {
-            FileScanner.find(roots, MediaKind.ALL_EXTENSIONS, limit = MEDIA_LIMIT, maxEntries = 50_000)
-                .mapNotNull { file -> MediaKind.of(file)?.let { MediaItem(file, it, file.lastModified()) } }
-        }
-        selected = selected.filter { it.exists() }.toSet()
-    }
-    val all = model.media
+    LaunchedEffect(pins, model.volumes, model.refreshKey) { model.scanMedia() }
     val category = model.mediaCategory
-    val shown = all.orEmpty().filter { it.kind in category.kinds }
+    val all = model.media
+    val shown = remember(all, category, dir) {
+        all.orEmpty().filter { it.kind in category.kinds && it.file.parentFile == dir }
+    }
+    LaunchedEffect(shown) { selected = selected.filter { it.exists() }.toSet() }
     val context = LocalContext.current
 
     fun stopSelecting() {
@@ -119,7 +224,7 @@ fun MediaScreen(model: AppViewModel) {
     }
 
     ShopDeckScreenFrame(
-        category.title,
+        folderName(model, dir),
         model,
         onBack = { if (selecting) stopSelecting() else model.back() },
         bottomBar = selectionBar,
@@ -129,14 +234,21 @@ fun MediaScreen(model: AppViewModel) {
             }
         },
     ) {
-        if (all != null && all.size >= MEDIA_LIMIT) {
-            Text("Showing the newest $MEDIA_LIMIT files.", Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(location(model, dir), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            TextButton({ model.open(Screen.Folder(dir)) }, Modifier.heightIn(min = 56.dp)) { Text("Open Folder") }
         }
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
-            when {
-                all == null -> Text("Scanning…", Modifier.padding(24.dp))
-                shown.isEmpty() -> Text("No ${category.title.lowercase()} yet.", Modifier.padding(24.dp))
-                else -> LazyVerticalGrid(
+        ShopDeckSectionCard(
+            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
+                .weight(1f, fill = false),
+        ) {
+            if (shown.isEmpty()) {
+                Text("No ${category.title.lowercase()} in this folder.", Modifier.padding(24.dp))
+            } else {
+                LazyVerticalGrid(
                     columns = GridCells.Adaptive(160.dp),
                     state = model.mediaGrid,
                     contentPadding = PaddingValues(8.dp),

@@ -4,6 +4,8 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.data.PRIMARY_VOLUME
+import org.shopdeck.storage.MediaScan
 import androidx.compose.material3.TextButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +53,6 @@ import org.shopdeck.nas.SmbFs
 import org.shopdeck.nas.joinPath
 import org.shopdeck.nas.testNas
 import org.shopdeck.plural
-import org.shopdeck.storage.FileScanner
 import org.shopdeck.storage.MediaKind
 import org.shopdeck.system.toast
 
@@ -295,16 +296,16 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
 
     fun backUp(what: String, items: () -> List<BackupItem>) = model.startNasBackup(profile, path, what, items)
 
-    fun category(title: String, kinds: Set<MediaKind>) = backUp(title) {
-        val folders = pins.mapNotNull { it.resolve(model.volumeRoots) }
-        val files = FileScanner.find(
-            mediaRoots(model.volumes, folders),
-            kinds.flatMap { it.extensions }.toSet(),
-            limit = Int.MAX_VALUE,
-            maxDepth = 32,
-            maxEntries = Int.MAX_VALUE,
-        )
-        BackupPlan.category(title, files, model.volumes.map { it.label to it.root })
+    fun category(title: String, kinds: Set<MediaKind>) {
+        val hidden = model.hiddenFolders
+        backUp(title) {
+            val items = MediaScan.scan(
+                model.volumes.firstOrNull { it.id == PRIMARY_VOLUME }?.root,
+                pins.mapNotNull { it.resolve(model.volumeRoots) },
+            )
+            val files = MediaScan.visible(items, kinds, hidden).map { it.file }
+            BackupPlan.category(title, files, model.volumes.map { it.label to it.root })
+        }
     }
 
     val actions: @Composable () -> Unit = {
@@ -349,8 +350,8 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
             Text(profile.location(path))
             if (chosen == null) {
                 Text(
-                    "Categories are collected from DCIM, Pictures, Movies, Screenshots, Download, Documents " +
-                        "and your folder shortcuts.",
+                    "Categories include all of internal storage and your folder shortcuts. " +
+                        "Hidden folders are left out.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

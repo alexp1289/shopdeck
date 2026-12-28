@@ -40,7 +40,7 @@ Local storage, removable SD cards, mounted USB OTG drives/readers and Local Wi-F
 
 - The SD card shortcut identifies the card by the name Android gives it; volumes named "USB" are ignored.
 - Video codecs depend on the device; some MKV files or HEVC recordings may not play.
-- Media Browser scans DCIM, Pictures, Movies, Screenshots, ScreenRecord(s), Download, Documents and folder shortcuts, up to 5 levels deep and the newest 2000 files.
+- Documents, Images and Videos search all of internal storage and the folder shortcuts, and list the folders that hold files. SD cards and USB drives are searched only where a shortcut points; hidden files and the folders Android blocks are skipped. A folder can be hidden from these views, with its subfolders, without touching its files
 - `Android/data` and `Android/obb` are blocked by Android 11+. ShopDeck shows "Restricted by Android OS".
 - Android 10 does not allow writing to a removable SD card by file path, so SD cards are read-only there.
 - Printing needs a print service on the device (normally AOSP's *Default Print Service*, which supports IPP over Wi-Fi). If the manufacturer removed it, no printers will appear.

@@ -26,11 +26,5 @@ enum class MediaKind(val extensions: Set<String>) {
             val extension = file.extension.lowercase()
             return entries.firstOrNull { extension in it.extensions }
         }
-
-        /** Folders scanned on every volume, relative to its root. */
-        val COMMON_FOLDERS = listOf(
-            "DCIM", "Pictures", "Movies", "Screenshots", "ScreenRecord", "ScreenRecords",
-            "Download", "Documents",
-        )
     }
 }
