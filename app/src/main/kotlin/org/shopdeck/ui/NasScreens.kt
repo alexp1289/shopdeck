@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.material3.TextButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,23 +82,18 @@ fun NasScreen(model: AppViewModel) {
     }
     val chosen = model.nasSelection
 
-    ShopDeckScreenFrame("Network Storage", model) {
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
-            if (chosen != null) {
-                Text(
-                    "Choose where to back up ${plural(chosen.size, "item")}.",
-                    Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
-                )
-            }
-            ButtonBar {
-                BigButton("Add NAS") { model.open(Screen.NasEdit(null)) }
-                if (profiles.isNotEmpty()) BigButton("Check Again", outlined = true) { check++ }
-            }
+    ShopDeckScreenFrame(
+        "Network Storage",
+        model,
+        actions = { TopBarAction("Add NAS") { model.open(Screen.NasEdit(null)) } },
+    ) {
+        if (chosen != null) {
+            Text(
+                "Choose where to back up ${plural(chosen.size, "item")}.",
+                Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
+            )
         }
-        ShopDeckSectionCard(
-            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
-                .weight(1f, fill = false),
-        ) {
+        ShopDeckSectionCard(Modifier.padding(ScreenPadding).weight(1f, fill = false)) {
             if (profiles.isEmpty()) {
                 Text("No network storage yet. Tap \"Add NAS\" to set up a shared folder (SMB).", Modifier.padding(24.dp))
             } else {
@@ -112,14 +108,13 @@ fun NasScreen(model: AppViewModel) {
                                 else -> state
                             },
                             isFolder = true,
+                            trailing = { TextButton({ model.open(Screen.NasEdit(profile.id)) }) { Text("Edit") } },
                         ) {
                             if (state == "") model.open(Screen.NasBrowse(profile.id))
                             else if (state != null) model.showMessage(state)
                         }
-                        ButtonBar {
-                            BigButton("Edit", outlined = true) { model.open(Screen.NasEdit(profile.id)) }
-                        }
                     }
+                    item { ButtonBar { BigButton("Check Again", outlined = true) { check++ } } }
                 }
             }
         }
@@ -314,6 +309,9 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
 
     val actions: @Composable () -> Unit = {
         Column {
+            if (chosen == null) {
+                Text("Back up:", Modifier.padding(start = 16.dp, top = 8.dp))
+            }
             ButtonBar {
                 if (chosen != null) {
                     BigButton("Back Up ${plural(chosen.size, "Item")} Here", enabled = ready) {
@@ -321,9 +319,9 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
                     }
                 } else {
                     MediaCategory.entries.forEach {
-                        BigButton("Back Up ${it.title}", enabled = ready) { category(it.title, it.kinds) }
+                        BigButton(it.title, enabled = ready) { category(it.title, it.kinds) }
                     }
-                    BigButton("Back Up Folder Shortcuts", enabled = ready && pins.isNotEmpty()) {
+                    BigButton("Folder Shortcuts", enabled = ready && pins.isNotEmpty()) {
                         val shortcuts = pins.map { it.displayName to it.resolve(model.volumeRoots) }
                         val missing = shortcuts.count { it.second?.isDirectory != true }
                         if (missing > 0) {
@@ -340,25 +338,25 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
         }
     }
 
-    ShopDeckScreenFrame(profile.displayName, model, bottomBar = actions) {
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
-            Text(profile.location(path), Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
+    ShopDeckScreenFrame(
+        profile.displayName,
+        model,
+        onBack = { if (path != root) up() else model.back() },
+        bottomBar = actions,
+        actions = { TopBarAction("New Folder", enabled = ready) { creating = true } },
+    ) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp)) {
+            Text(profile.location(path))
             if (chosen == null) {
                 Text(
                     "Categories are collected from DCIM, Pictures, Movies, Screenshots, Download, Documents " +
                         "and your folder shortcuts.",
-                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            ButtonBar {
-                BigButton("Up", enabled = path != root, outlined = true) { up() }
-                BigButton("New Folder", enabled = ready, outlined = true) { creating = true }
-            }
         }
         ShopDeckSectionCard(
-            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
-                .weight(1f, fill = false),
+            Modifier.padding(ScreenPadding).weight(1f, fill = false),
         ) {
             val folders = listing?.getOrNull()
             when {

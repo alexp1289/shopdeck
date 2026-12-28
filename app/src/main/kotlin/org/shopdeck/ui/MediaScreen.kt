@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -28,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -105,7 +103,6 @@ fun MediaScreen(model: AppViewModel) {
                 hasFiles = selected.isNotEmpty(),
                 onSelectAll = { selected = selected + visible },
                 onDeselectAll = { selected = emptySet() },
-                onDone = { stopSelecting() },
                 onCopyToSd = { pickingSd = true },
                 onTransfer = { mode ->
                     model.pending = PendingTransfer(selected.toList(), mode)
@@ -127,10 +124,9 @@ fun MediaScreen(model: AppViewModel) {
         onBack = { if (selecting) stopSelecting() else model.back() },
         bottomBar = selectionBar,
         actions = {
-            TextButton(
-                onClick = { if (selecting) stopSelecting() else selecting = true },
-                modifier = Modifier.heightIn(min = 56.dp),
-            ) { Text(if (selecting) "Cancel" else "Select") }
+            TopBarAction(if (selecting) "Cancel" else "Select") {
+                if (selecting) stopSelecting() else selecting = true
+            }
         },
     ) {
         if (all != null && all.size >= MEDIA_LIMIT) {

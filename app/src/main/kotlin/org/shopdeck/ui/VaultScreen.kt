@@ -82,17 +82,20 @@ fun VaultScreen(model: AppViewModel) {
         }
     }
 
-    ShopDeckScreenFrame("APK Vault", model) {
-        ShopDeckSectionCard(Modifier.padding(ScreenPadding)) {
-            ButtonBar {
-                BigButton("APK Files", outlined = showInstalled) { showInstalled = false }
-                BigButton("Installed Apps", outlined = !showInstalled) { showInstalled = true }
-                if (showInstalled) {
-                    BigButton("Back Up All", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
-                }
+    ShopDeckScreenFrame(
+        "APK Vault",
+        model,
+        actions = {
+            if (showInstalled) {
+                TopBarAction("Back Up All", enabled = busy == null && !apps.isNullOrEmpty()) { backup(apps.orEmpty()) }
             }
-            busy?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.primary) }
+        },
+    ) {
+        ButtonBar {
+            ToggleChip("APK Files", !showInstalled) { showInstalled = false }
+            ToggleChip("Installed Apps", showInstalled) { showInstalled = true }
         }
+        busy?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.primary) }
         ShopDeckSectionCard(
             Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding)
                 .weight(1f, fill = false),

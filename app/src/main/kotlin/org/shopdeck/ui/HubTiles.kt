@@ -131,10 +131,11 @@ fun HubHeader(title: String, action: @Composable () -> Unit = {}) {
 
 /** One row of the two-column grid. */
 @Composable
-fun HubRow(left: HubItem, right: HubItem?) {
+/** Two tiles side by side; [fill] lets a lone tile take the whole width. */
+fun HubRow(left: HubItem, right: HubItem?, fill: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         HubTile(left, Modifier.weight(1f))
-        if (right != null) HubTile(right, Modifier.weight(1f)) else Box(Modifier.weight(1f))
+        if (right != null) HubTile(right, Modifier.weight(1f)) else if (!fill) Box(Modifier.weight(1f))
     }
 }
 

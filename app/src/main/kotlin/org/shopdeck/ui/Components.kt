@@ -4,6 +4,7 @@
  */
 package org.shopdeck.ui
 
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -75,6 +76,12 @@ fun ButtonBar(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
+}
+
+/** A text button for the title bar. */
+@Composable
+fun TopBarAction(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    TextButton(onClick, Modifier.heightIn(min = 56.dp), enabled) { Text(label) }
 }
 
 /** Material 3 top bar. */
