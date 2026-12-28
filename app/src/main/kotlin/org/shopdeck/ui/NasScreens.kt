@@ -4,6 +4,8 @@
  */
 package org.shopdeck.ui
 
+import org.shopdeck.data.PRIMARY_VOLUME
+import org.shopdeck.storage.MediaScan
 import androidx.compose.material3.TextButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +53,7 @@ import org.shopdeck.nas.SmbFs
 import org.shopdeck.nas.joinPath
 import org.shopdeck.nas.testNas
 import org.shopdeck.plural
+import org.shopdeck.storage.MediaKind
 import org.shopdeck.system.toast
 
 /** Connects and runs [block] off the main thread. */
@@ -293,15 +296,33 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
 
     fun backUp(what: String, items: () -> List<BackupItem>) = model.startNasBackup(profile, path, what, items)
 
+    fun category(title: String, kinds: Set<MediaKind>) {
+        val hidden = model.hiddenFolders
+        backUp(title) {
+            val items = MediaScan.scan(
+                model.volumes.firstOrNull { it.id == PRIMARY_VOLUME }?.root,
+                pins.mapNotNull { it.resolve(model.volumeRoots) },
+            )
+            val files = MediaScan.visible(items, kinds, hidden).map { it.file }
+            BackupPlan.category(title, files, model.volumes.map { it.label to it.root })
+        }
+    }
+
     val actions: @Composable () -> Unit = {
         Column {
+            if (chosen == null) {
+                Text("Back up:", Modifier.padding(start = 16.dp, top = 8.dp))
+            }
             ButtonBar {
                 if (chosen != null) {
                     BigButton("Back Up ${plural(chosen.size, "Item")} Here", enabled = ready) {
                         backUp(plural(chosen.size, "item")) { BackupPlan.selection(chosen) }
                     }
                 } else {
-                    BigButton("Back Up Folder Shortcuts", enabled = ready && pins.isNotEmpty()) {
+                    MediaCategory.entries.forEach {
+                        BigButton(it.title, enabled = ready) { category(it.title, it.kinds) }
+                    }
+                    BigButton("Folder Shortcuts", enabled = ready && pins.isNotEmpty()) {
                         val shortcuts = pins.map { it.displayName to it.resolve(model.volumeRoots) }
                         val missing = shortcuts.count { it.second?.isDirectory != true }
                         if (missing > 0) {
@@ -327,6 +348,13 @@ fun NasBrowseScreen(model: AppViewModel, id: String) {
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp)) {
             Text(profile.location(path))
+            if (chosen == null) {
+                Text(
+                    "Categories include DCIM, Pictures, Movies, Download, Documents and your folder shortcuts. " +
+                        "Hidden folders are left out.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
         ShopDeckSectionCard(
             Modifier.padding(ScreenPadding).weight(1f, fill = false),
