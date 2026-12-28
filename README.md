@@ -10,7 +10,7 @@ A folder-shortcut launcher and file explorer for Android tablets and phones **wi
 - File explorer for internal storage, SD cards and USB OTG drives/readers; multi-select Copy/Move with conflict prompts and verification
 - SD Card tile on the home screen (when a card is mounted), and one-tap **Copy to SD** from a visible Selection mode
 - Material 3 teal light and dark themes
-- Recent Reports
+- Recent Files
 - Built-in viewers: PDF (pinch zoom, page buttons, print), full-screen images (pinch and double-tap zoom, pan, swipe through the folder) and full-screen video (MP4, MKV, 3GP, WebM; 10-second skip and a scrub bar); tap to show or hide the controls
 - Media Browser: photos, screenshots, recordings and PDFs as a filterable thumbnail grid, with Selection mode and Copy to SD Card
 - APK Vault (install APK files, back up installed user apps)

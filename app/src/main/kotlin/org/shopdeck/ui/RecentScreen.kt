@@ -30,7 +30,7 @@ fun RecentScreen(model: AppViewModel) {
         }
     }
 
-    ShopDeckScreenFrame("Recent Reports", model) {
+    ShopDeckScreenFrame("Recent Files", model) {
         val found = files
         if (!found.isNullOrEmpty() && Feature.WIFI_DROP in model.features) {
             ShopDeckSectionCard(Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = ScreenPadding)) {
